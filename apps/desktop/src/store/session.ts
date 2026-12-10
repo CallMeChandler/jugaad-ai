@@ -27,13 +27,14 @@ interface SessionStore {
   clearCommandError: () => void;
 }
 
-let client: RealtimeClient | null = null;
-let pending: ServerEvent[] = [];
-let flushScheduled = false;
+const MAX_FRAME_WAIT_MS = 32;
 
 export const useSession = create<SessionStore>()((set, get) => {
+  let client: RealtimeClient | null = null;
+  let pending: ServerEvent[] = [];
+  let scheduled: { hidden: boolean; cancel: () => void } | null = null;
+
   const flush = () => {
-    flushScheduled = false;
     const batch = pending;
     pending = [];
     set((s) => {
@@ -46,12 +47,42 @@ export const useSession = create<SessionStore>()((set, get) => {
 
   const enqueue = (e: ServerEvent) => {
     pending.push(e);
-    if (!flushScheduled) {
-      flushScheduled = true;
-      // Batch high-rate deltas into one render per frame.
-      if (typeof requestAnimationFrame === "function") requestAnimationFrame(flush);
-      else setTimeout(flush, 16);
+    const hidden = typeof document !== "undefined" && document.hidden;
+    if (scheduled && (!hidden || scheduled.hidden)) return;
+    scheduled?.cancel();
+
+    let frame: number | undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const batch = {
+      hidden,
+      cancel() {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        if (timeout !== undefined) clearTimeout(timeout);
+      },
+    };
+    scheduled = batch;
+    const deliver = () => {
+      if (scheduled !== batch) return;
+      batch.cancel();
+      scheduled = null;
+      flush();
+    };
+
+    // A minimized renderer may not receive a frame even as its socket receives live events.
+    if (hidden) queueMicrotask(deliver);
+    else {
+      timeout = setTimeout(deliver, MAX_FRAME_WAIT_MS);
+      if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(deliver);
     }
+  };
+
+  const disconnect = () => {
+    const previous = client;
+    client = null;
+    scheduled?.cancel();
+    scheduled = null;
+    pending = [];
+    previous?.close();
   };
 
   const command = (fn: (c: RealtimeClient) => void): boolean => {
@@ -78,24 +109,27 @@ export const useSession = create<SessionStore>()((set, get) => {
     lastCommandError: null,
     open: (sessionId) => {
       if (client && get().view?.sessionId === sessionId) return;
-      client?.close();
-      pending = [];
+      disconnect();
       set({ view: initialSessionView(sessionId), conn: "connecting", connDetail: null });
-      client = new RealtimeClient(sessionId, {
-        onEvent: enqueue,
-        onStatus: (conn, detail) => set({ conn, connDetail: detail ?? null }),
+      const next = new RealtimeClient(sessionId, {
+        onEvent: (event) => {
+          if (client === next && event.session_id === sessionId) enqueue(event);
+        },
+        onStatus: (conn, detail) => {
+          if (client === next) set({ conn, connDetail: detail ?? null });
+        },
         getLastSeq: () => {
+          if (client !== next) return 0;
           const v = get().view;
           const queued = pending.reduce((m, e) => Math.max(m, e.seq), 0);
           return Math.max(v?.lastSeq ?? 0, queued);
         },
       });
-      void client.connect();
+      client = next;
+      void next.connect();
     },
     close: () => {
-      client?.close();
-      client = null;
-      pending = [];
+      disconnect();
       set({ view: null, conn: "idle", connDetail: null, lastCommandError: null });
     },
     start: (sources) => void command((c) => c.send("session.start", { sources })),

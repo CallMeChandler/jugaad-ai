@@ -14,6 +14,8 @@ use privacy::PresenterPrivacyCapability;
 
 pub(crate) const OWNER: &str = "main";
 const PRESENTER: &str = "presenter";
+const PRESENTER_TITLE: &str = "Jugaad AI Presenter";
+const PRIVATE_PRESENTER_TITLE: &str = "Jugaad AI Private Presenter";
 const CLOSED_EVENT: &str = "presenter://closed";
 const PRIVACY_PREVIEW: &str = "Presenter visibility test";
 const MAX_QUESTION_BYTES: usize = 4 * 1024;
@@ -437,13 +439,24 @@ fn create_presenter(
     state: &PresenterState,
     privacy: Option<PresenterPrivacyCapability>,
 ) -> NativeResult<()> {
-    let presenter =
-        WebviewWindow::builder(app, PRESENTER, WebviewUrl::App("presenter.html".into()))
-            .title("Jugaad AI Presenter")
-            .inner_size(880.0, 620.0)
-            .min_inner_size(480.0, 360.0)
-            .build();
-    let window = match presenter {
+    let private = privacy.is_some();
+    let title = if private {
+        PRIVATE_PRESENTER_TITLE
+    } else {
+        PRESENTER_TITLE
+    };
+    let builder = WebviewWindow::builder(app, PRESENTER, WebviewUrl::App("presenter.html".into()))
+        .title(title)
+        .inner_size(880.0, 620.0)
+        .min_inner_size(480.0, 360.0);
+    // KDE Wayland users can apply their own stacking rule to the exact private title.
+    #[cfg(target_os = "windows")]
+    let builder = if private {
+        builder.always_on_top(true)
+    } else {
+        builder
+    };
+    let window = match builder.build() {
         Ok(window) => window,
         Err(_) => {
             let presentation = state.data().take_presentation(PresenterWindow::Closed);

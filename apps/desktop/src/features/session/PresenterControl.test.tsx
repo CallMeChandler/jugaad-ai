@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -181,6 +181,24 @@ describe("PresenterControl instructions", () => {
     expect(screen.getByText(/Available during an authorized live session/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Check same-display visibility" })).toBeNull();
     expect(capability).not.toHaveBeenCalled();
+  });
+
+  it("scopes KDE pinning and saved window rules to the exact private title", async () => {
+    const { user } = await openDialog(true);
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    expect(screen.getByText("Keep Above Others")).toBeVisible();
+    const summary = screen.getByText("Save KDE settings for this private window");
+    const disclosure = summary.closest("details");
+    if (!disclosure) throw new Error("Missing saved-rule disclosure");
+    expect(disclosure).not.toHaveAttribute("open");
+    await user.click(summary);
+    const rule = within(disclosure);
+    expect(rule.getByText("Window class (application)")).toBeVisible();
+    expect(rule.getByText("Jugaad AI Private Presenter")).toBeVisible();
+    expect(rule.getByText("Exact Match")).toBeVisible();
+    expect(rule.getByText("Apply Initially")).toBeVisible();
+    expect(rule.getByText(/Check the audience view every time/)).toBeVisible();
+    expect(verify).not.toHaveBeenCalled();
   });
 
   it("redacts the main answer immediately and closes an ordinary Presenter", async () => {

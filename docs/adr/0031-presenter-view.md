@@ -36,6 +36,20 @@ The presenter’s capture path determines which pixels enter the video feed. Rec
 
 The confirmation records what the user observed. Jugaad cannot observe the audience feed or detect every change in an external capture app. The verification step applies to the share being tested. If the KDE option is missing or the card remains visible with it checked, keep answers redacted for that share. On unsupported hosts, use ordinary source selection or **Redact answers in main window**, which also closes an open ordinary companion. Restoring answers is a separate action.
 
+## Keep private Presenter visible while switching apps
+
+Windows requests always-on-top when opening the dedicated private Presenter. On KDE Plasma Wayland, right-click the **Jugaad AI Private Presenter** title bar and select **Keep Above Others** to pin the current window. For automatic setup on future opens, use **More Actions → Configure Special Window Settings** or the **Window Rules** page in System Settings. [KWin window menu](https://github.com/KDE/kwin/blob/v6.8.3/src/useractions.cpp#L240-L265)
+
+1. Detect the private Presenter window. Match the detected **Window class (application)** and the exact window title **Jugaad AI Private Presenter**. That title applies only to the same-display privacy flow.
+2. Add **Keep above other windows** and **Hide from screenshots and screen recordings**. Set each property to **Apply Initially → Yes**, then save. KWin applies both settings when a matching window opens. Existing windows may need to be reopened. Delete the rule in System Settings to remove the saved defaults. [KDE rule matching](https://docs.kde.org/stable_kf6/en/kwin/kcontrol/windowspecific/window-matching0.html) · [KWin rule application](https://github.com/KDE/kwin/blob/v6.8.3/src/xdgshellwindow.cpp#L1188-L1200)
+3. Repeat the audience-side visibility check for each physical-display share. A saved KDE rule is a compositor setting and does not verify the meeting app’s output.
+
+Pinning applies to normal windows on the current desktop. An active fullscreen window can cover Presenter, and switching to a different virtual desktop can move it out of view. Use a maximized meeting window for ordinary app and browser-tab switching. [KWin stacking layers](https://github.com/KDE/kwin/blob/v6.8.3/src/window.cpp#L539-L551)
+
+KWin applies the exclusion flag to its own screenshots and compatible display streams. Confirm the share in the meeting app and check any screenshot tool you plan to use. [KWin screenshots](https://github.com/KDE/kwin/blob/v6.8.3/src/plugins/screenshot/screenshot.cpp#L32-L44) · [KWin display capture](https://github.com/KDE/kwin/blob/v6.8.3/src/plugins/screencast/filteredsceneview.cpp#L13-L35)
+
+For continuous suggestions, enable **Automatic suggestions** at session setup and select the consented audio input when starting the session. On Linux, choose the output that plays meeting audio under **Settings → Audio devices** before selecting system audio at session start. The main Jugaad window keeps capture, transcription and session controls. The verified Presenter follows the latest detected question and its streamed answer as focus moves between apps. Pausing, ending or leaving the Jugaad session stops capture as before.
+
 ## Share a presentation on KDE Plasma Wayland
 
 1. Open **Presenter view** in Jugaad and keep both Jugaad windows on your physical screen.

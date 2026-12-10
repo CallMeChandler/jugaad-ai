@@ -59,6 +59,51 @@ function ShareSourceHelp({ kde }: { kde: boolean }) {
   );
 }
 
+function KdePrivatePresenterHelp() {
+  return (
+    <>
+      <ol className="list-decimal space-y-2 pl-5 text-muted">
+        <li>In the meeting app, start sharing the intended physical display.</li>
+        <li>
+          Right-click the system title bar of <b>Jugaad AI Private Presenter</b>. Choose{" "}
+          <b>Keep Above Others</b> to pin it while switching windows.
+        </li>
+        <li>
+          From the same menu, open <b>More Actions</b> and turn on{" "}
+          <b>Hide from Screenshots and Screen Recordings</b> (called <b>Hide from Screencast</b> on
+          Plasma 6.6).
+        </li>
+        <li>
+          If that option is missing or the audience still sees the test card, keep answers redacted.
+        </li>
+      </ol>
+      <details className="rounded-lg border border-line p-3">
+        <summary className="cursor-pointer font-medium">
+          Save KDE settings for this private window
+        </summary>
+        <ol className="mt-2 list-decimal space-y-2 pl-5 text-muted">
+          <li>
+            In the private window’s title-bar menu, open <b>More Actions</b> and choose{" "}
+            <b>Configure Special Window Settings</b>.
+          </li>
+          <li>
+            Keep the detected <b>Window class (application)</b> and set <b>Window title</b> to{" "}
+            <b>Jugaad AI Private Presenter</b>. Choose <b>Exact Match</b> for both.
+          </li>
+          <li>
+            Choose <b>Add Properties</b> and add <b>Keep above other windows</b> and{" "}
+            <b>Hide from screenshots and screen recordings</b>. Set both to <b>Apply Initially</b>{" "}
+            and <b>Yes</b>, then save the rule.
+          </li>
+        </ol>
+        <p className="mt-2">
+          Check the audience view every time you share, even with a saved rule.
+        </p>
+      </details>
+    </>
+  );
+}
+
 export function PresenterControl({
   sessionId,
   available,
@@ -274,19 +319,12 @@ export function PresenterControl({
                 <>
                   <p className="font-medium">Verify the audience preview</p>
                   {state.privacy?.support === "manual" ? (
-                    <ol className="list-decimal space-y-2 pl-5 text-muted">
-                      <li>In the meeting app, start sharing the intended physical display.</li>
-                      <li>
-                        Right-click the separate Presenter window’s system title bar. Open{" "}
-                        <b>More Actions</b> and turn on{" "}
-                        <b>Hide from Screenshots and Screen Recordings</b> (called{" "}
-                        <b>Hide from Screencast</b> on Plasma 6.6).
-                      </li>
-                      <li>
-                        If that option is missing or the audience still sees the test card, keep
-                        answers redacted.
-                      </li>
-                    </ol>
+                    <KdePrivatePresenterHelp />
+                  ) : state.privacy?.support === "native" ? (
+                    <p className="text-muted">
+                      Jugaad asks Windows to keep Private Presenter above ordinary windows. Check
+                      what your audience can see before showing answers.
+                    </p>
                   ) : null}
                   <p className="text-muted">
                     Check the share on your phone or in the actual audience view. Look for the
