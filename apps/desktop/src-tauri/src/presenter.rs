@@ -550,18 +550,36 @@ fn create_presenter(
     } else {
         PRESENTER_TITLE
     };
-    let builder = WebviewWindow::builder(app, PRESENTER, WebviewUrl::App("presenter.html".into()))
-        .title(title)
-        .inner_size(880.0, 620.0)
-        .min_inner_size(480.0, 360.0);
-    // KDE Wayland users can apply their own stacking rule to the exact private title.
-    #[cfg(target_os = "windows")]
-    let builder = if private {
-        builder.always_on_top(true)
-    } else {
-        builder
+    let builder = || {
+        let window =
+            WebviewWindow::builder(app, PRESENTER, WebviewUrl::App("presenter.html".into()))
+                .title(title)
+                .inner_size(880.0, 620.0)
+                .min_inner_size(480.0, 360.0);
+        // KDE Wayland users can apply their own stacking rule to the exact private title.
+        #[cfg(target_os = "windows")]
+        let window = window.always_on_top(private);
+        window
     };
-    let window = match builder.build() {
+    #[cfg(target_os = "linux")]
+    let composited = has_composited_screen(app);
+    #[cfg(target_os = "windows")]
+    let composited = true;
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    let result = if composited {
+        builder()
+            .transparent(true)
+            .initialization_script(
+                "document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.add('presenter-composited'), { once: true });",
+            )
+            .build()
+            .or_else(|_| builder().build())
+    } else {
+        builder().build()
+    };
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    let result = builder().build();
+    let window = match result {
         Ok(window) => window,
         Err(_) => {
             let presentation = state.data().take_presentation(PresenterWindow::Closed);
@@ -571,6 +589,8 @@ fn create_presenter(
             ));
         }
     };
+    #[cfg(target_os = "macos")]
+    set_presenter_alpha(&window);
 
     if let Some(privacy) = privacy {
         if let Err(error) = privacy.prepare(&window) {
@@ -586,6 +606,42 @@ fn create_presenter(
         return Err(NativeError::Cancelled("The presenter was closed".into()));
     }
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn has_composited_screen(app: &AppHandle) -> bool {
+    // GTK selects the actual display backend. An X11 display without a compositor
+    // may expose an RGBA visual even though it cannot blend top-level windows.
+    let (send, receive) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let supported = gdk::Screen::default()
+            .is_some_and(|screen| screen.is_composited() && screen.rgba_visual().is_some());
+        let _ = send.send(supported);
+    })
+    .is_ok()
+        && receive.recv().unwrap_or(false)
+}
+
+// AppKit can composite the ordinary WKWebView without enabling private WebKit settings.
+#[cfg(target_os = "macos")]
+fn set_presenter_alpha(window: &WebviewWindow) {
+    use objc2_app_kit::{NSWindow, NSWorkspace};
+
+    let presenter = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let workspace = NSWorkspace::sharedWorkspace();
+        if workspace.accessibilityDisplayShouldReduceTransparency()
+            || workspace.accessibilityDisplayShouldIncreaseContrast()
+        {
+            return;
+        }
+        if let Ok(handle) = presenter.ns_window() {
+            // SAFETY: Tauri returns this live window's NSWindow on the AppKit thread.
+            if let Some(native) = unsafe { handle.cast::<NSWindow>().as_ref() } {
+                native.setAlphaValue(0.92);
+            }
+        }
+    });
 }
 
 #[tauri::command]
