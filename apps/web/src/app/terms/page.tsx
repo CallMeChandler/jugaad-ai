@@ -18,6 +18,11 @@ export default function Terms() {
             Use live assistance only in conversations where the organiser has explicitly allowed AI
             assistance and every participant has agreed to audio capture.
           </li>
+          <li>
+            Where supported, you may omit the dedicated Presenter answer window from a
+            physical-display share when the organiser explicitly approves that omission for the
+            session.
+          </li>
         </ul>
       </section>
       <section>
@@ -31,8 +36,9 @@ export default function Terms() {
             Recording or transcribing people without their consent, or where the law forbids it.
           </li>
           <li>
-            Trying to hide the app from screen sharing, proctoring or monitoring tools. Jugaad is an
-            ordinary, visible application and makes no claim of being undetectable.
+            Concealing live assistance from a screen share without the organiser&apos;s approval,
+            omitting content when the meeting requires a complete view of the display, or bypassing
+            proctoring or monitoring tools.
           </li>
           <li>Probing other accounts&apos; data, abusing quotas or attacking the code sandbox.</li>
         </ul>

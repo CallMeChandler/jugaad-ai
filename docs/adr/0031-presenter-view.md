@@ -8,6 +8,24 @@ Presenter view is a separate read-only answer window for practice and authorized
 
 Rust owns one regular decorated window with a fixed label. Only the main webview can open, update or close it. The companion reads the latest versioned frame and receives coalesced revision notices. The frame contains only the displayed question, answer and model status. Rust bounds the frame and holds it in memory for the window lifetime. The companion opens no API or realtime session: it is a separate page (`presenter.html`) whose bundle excludes the API and realtime client, and its capability grants only the two presenter read commands, so capture and credential commands are denied by Tauri. The app-wide CSP is shared, so this is a code-loading guarantee, not a network sandbox.
 
+## Same-display privacy policy
+
+Approved on 2026-12-09. This policy defines an opt-in product goal. The current Presenter view uses the meeting app’s selected share source.
+
+- The organiser must explicitly approve AI assistance and agree that the dedicated answer window may be omitted from the user-started share of the presenter’s physical display. Approval applies to that session and can be withdrawn.
+- Only the dedicated answer window is eligible. Keep Jugaad visible locally and in ordinary desktop listings. Keep recording and transcription controls and indicators visible, and obtain applicable participant consent for capture.
+- This exception is unavailable for proctoring or monitoring bypass, restricted assessments, and sessions that require a complete view of the physical display.
+- Publish support for each verified combination of presenter OS, compositor and capture method. Show limited, unsupported and error states when appropriate. Keep manual redaction and standard source selection available for unsupported configurations.
+
+The presenter’s capture path determines which pixels enter the video feed. Recipients on different devices can view the same resulting feed. The broad goal is support across presenter devices wherever the platform permits it.
+
+| Platform | Documented scope |
+| --- | --- |
+| Windows | Windows 10 version 2004 and later can omit an eligible window from compatible OS capture paths. Older versions may blank its contents. Microsoft limits this to specific capture paths. [Microsoft documentation](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity) |
+| macOS | AppKit’s legacy window-sharing option does not provide reliable exclusion from modern capture. ScreenCaptureKit lets the capturing app choose its sources. [AppKit](https://developer.apple.com/documentation/appkit/nswindow/sharingtype-swift.enum/none) · [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-in-macos) |
+| Linux | Some compositor capture paths offer window exclusion, including KDE Plasma. The standard Wayland ScreenCast portal has no portable window-owner exclusion API, and X11 has no equivalent portable window setting. [KDE Plasma](https://kde.org/announcements/plasma/6/6.6.0/#screenshots-and-screen-recording) · [ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html) · [X.Org](https://www.x.org/Development/Documentation/Security/) |
+| Mobile and browser | Presenter currently runs in the desktop app. Any additional sender platform needs its own validation. |
+
 ## Share a presentation on KDE Plasma Wayland
 
 1. Open **Presenter view** in Jugaad and keep both Jugaad windows on your physical screen.

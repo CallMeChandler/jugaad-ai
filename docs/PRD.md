@@ -12,6 +12,8 @@ Success means fast, grounded, readable coaching, useful coding feedback, reliabl
 - **Authorized live:** user confirms the interviewer/organizer allows AI assistance and participants consent to capture. Microphone/system audio, contextual suggestions and explicit screen/file analysis are available. Capture state remains visible. Stop on permission revocation. No covert recording.
 - **Restricted / preparation-only:** no live capture or answer generation; offer preparation material outside the assessment. A user attestation is not independent verification of permission; enforce product boundaries and communicate this clearly.
 
+**Same-display Presenter privacy** is an opt-in goal for authorized live sessions. The presenter can share one physical display while reading the dedicated answer window on that display when the organiser explicitly agrees to the omission and the chosen capture path supports it. See [ADR 0031](adr/0031-presenter-view.md#same-display-privacy-policy).
+
 ## 3. Prioritized feature inventory
 
 | ID | Priority | Requirement / acceptance criterion |

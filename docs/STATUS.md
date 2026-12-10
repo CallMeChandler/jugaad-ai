@@ -328,6 +328,10 @@ Not changed: screen-share visibility. Requests to exclude the window from captur
 - Review fixes (2026-12-09): sharing instructions are platform-aware (general window/monitor guidance everywhere, KDE virtual-screen steps only when `platform_info.desktop` is `kde`); failed answers carry a bounded failure reason (`error`, ≤ 1 KiB, validated in Rust); the presenter window is a separate Vite page (`presenter.html` → `src/presenter.tsx`) whose bundle has no API/realtime client (`Markdown` now imports the API-free `runCodeContext`); build check: `/v1/sessions`, `/v1/realtime`, `session.auth`, `Authorization` absent from every script `presenter.html` loads. The desktop CSP's API sources now follow `VITE_JUGAAD_API_URL` (Vite plugin; was hard-coded to :8000). Both E2E suites now start their own API in forced mock mode on dedicated ports (desktop 8100/1520, web 8200/3200, no server reuse): before, they reused any server on :8000 and the API read the repo `.env`, so with real keys configured they ran against real providers. Tests: Rust 36 lib, desktop unit 85, desktop E2E 10/10, web E2E 8/8.
 - A real meeting-app share and the Windows and macOS native companion are unverified.
 
+## Same-display Presenter privacy policy (2026-12-09)
+
+The project permits an opt-in exception for the dedicated answer window where the organiser explicitly approves AI assistance and omission of that window from the physical-display share. Applicable recording and transcription consent, visible controls and the prohibition on proctoring and monitoring bypass remain requirements. This is a policy change. The current implementation uses the meeting app’s source selection. [ADR 0031](adr/0031-presenter-view.md#same-display-privacy-policy)
+
 ## Next task
 
 Not code on this host: the remaining release blockers need people and resources (`docs/RELEASE_READINESS.md`):

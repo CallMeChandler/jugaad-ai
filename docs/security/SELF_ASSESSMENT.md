@@ -25,10 +25,10 @@ Each row is one threat from the threat model in `docs/QA_SECURITY.md`.
 | Abuse / cost | <ul><li>Shared plan quotas.</li><li>Global session cap.</li><li>Per-user rate limits.</li><li>Token bounds.</li><li>Operator daily USD budget.</li><li>Billing ledger with webhook reconciliation.</li></ul> | <ul><li>`test_quota.py`: 60 concurrent reservations across two services, memory and Postgres.</li><li>`test_budget.py`.</li><li>`test_billing.py`.</li><li>`scripts/billing_replay.py`.</li></ul> | <ul><li>Rate limits are per process.</li><li>Deleting and re-creating an account resets usage.</li><li>No anomaly alerting configured (no deployment).</li></ul> |
 | Supply chain | <ul><li>Lockfiles everywhere.</li><li>`pnpm audit` and `pip-audit`.</li><li>`cargo audit` (see `docs/RELEASE_READINESS.md`).</li><li>License policy plus CycloneDX SBOMs.</li><li>CI never publishes.</li><li>Signing plan.</li></ul> | <ul><li>`scripts/license_audit.py`: 0 denied.</li><li>Audits clean (STATUS).</li></ul> | <ul><li>CI has never run.</li><li>No signed builds.</li><li>No update channel.</li><li>No pinned action SHAs (tags only).</li></ul> |
 
-## Prohibited functionality: confirmed absent
+## Prohibited functionality
 
-The repository contains none of the following, and none is planned:
-- capture exclusion or hiding from screen sharing;
+The repository prohibits the following:
+- capture exclusion for undisclosed live assistance or for proctoring and monitoring bypass;
 - process disguise;
 - focus-event or tab-switch spoofing;
 - cursor deception;
@@ -37,6 +37,8 @@ The repository contains none of the following, and none is planned:
 - covert or background capture.
 
 The Tauri capability file grants no shell, filesystem, HTTP or window-manipulation permissions. The window is ordinary and visible.
+
+The approved same-display privacy exception is described in [ADR 0031](../adr/0031-presenter-view.md#same-display-privacy-policy). The current app uses ordinary window and display sharing.
 
 An independent reviewer should verify this claim rather than trust it.
 

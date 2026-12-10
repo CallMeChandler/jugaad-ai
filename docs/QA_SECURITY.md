@@ -30,7 +30,7 @@ Use synthetic/consented data only, no real interview recordings in test fixtures
 
 ## Release blockers
 
-1. No live path without explicit mode authorization and capture controls; no stealth or monitoring-bypass features; no universal invisibility claims.
+1. Require explicit live authorization and visible capture controls. For same-display Presenter privacy, require the organiser’s express approval to omit the answer window and verify each supported capture path from the audience view. Prohibit monitoring bypass and universal invisibility claims. [Same-display privacy policy](adr/0031-presenter-view.md#same-display-privacy-policy)
 2. No secrets in source/client bundles/logs; production mock auth disabled; critical/high vulnerabilities reviewed and fixed before public launch.
 3. Tenant separation and destructive deletion tests pass across documents, sessions, retrieval, execution and exports.
 4. Payment webhooks verified, duplicate/out-of-order test cases pass, server-side quota enforced.
