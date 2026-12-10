@@ -39,7 +39,7 @@ export function SettingsPage() {
               value={prefs.theme}
               onChange={(e) => prefs.setTheme(e.target.value as Theme)}
             >
-              <option value="auto">Auto · black and yellow</option>
+              <option value="auto">Black and yellow</option>
               <option value="dark">Dark</option>
               <option value="light">Light</option>
             </Select>

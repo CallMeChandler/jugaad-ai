@@ -1,8 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Circle, FileText, ListChecks, Mic, Radio } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  FileText,
+  ListChecks,
+  MessageSquare,
+  Mic,
+  Radio,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
-import rickshaw from "../../assets/auto-rickshaw.webp";
 import "./home.css";
 
 import { Button } from "../../components/ui/button";
@@ -95,9 +103,24 @@ export function HomePage() {
             Practice <ArrowRight className="h-4 w-4" aria-hidden />
           </Button>
         </div>
-        <div className="home-practice__art" aria-hidden>
-          <img src={rickshaw} alt="" decoding="async" />
-        </div>
+        <section className="home-practice__sample" aria-labelledby="sample-question">
+          <h3
+            id="sample-question"
+            className="flex items-center gap-2 text-xs font-semibold text-muted"
+          >
+            <MessageSquare className="size-4 text-accent" aria-hidden />
+            Sample technical question
+          </h3>
+          <p className="home-practice__prompt">How do you make a payment API idempotent?</p>
+          <details>
+            <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium text-accent">
+              Interviewer hint
+            </summary>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Where is the idempotency key stored and for how long?
+            </p>
+          </details>
+        </section>
       </Card>
       <div className="home-actions">
         <ActionCard

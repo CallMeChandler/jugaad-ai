@@ -26,7 +26,7 @@
 
 ## Bundled desktop font
 
-The Auto fare meter uses the unmodified DSEG7 Classic Regular WOFF2 from DSEG v0.46, copyright © 2017 keshikan. The SIL Open Font License 1.1 reserves the name “DSEG.” The desktop bundle includes the font and its copyright and license notice together in `fonts/dseg/`. [Upstream release](https://github.com/keshikan/DSEG/releases/tag/v0.46) · [Bundled OFL notice](../apps/desktop/public/fonts/dseg/DSEG-LICENSE.txt)
+The session clock and plan allowance use the unmodified DSEG7 Classic Regular WOFF2 from DSEG v0.46, copyright © 2017 keshikan. The SIL Open Font License 1.1 reserves the name “DSEG.” The desktop bundle includes the font and its copyright and license notice together in `fonts/dseg/`. [Upstream release](https://github.com/keshikan/DSEG/releases/tag/v0.46) · [Bundled OFL notice](../apps/desktop/public/fonts/dseg/DSEG-LICENSE.txt)
 
 ## Still to do before distributing installers
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import bank from "../../../fixtures/questions/bank.json" with { type: "json" };
 
 test("home shows honest mock state and onboarding", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 640 });
@@ -8,6 +9,15 @@ test("home shows honest mock state and onboarding", async ({ page }) => {
   await expect(nav.getByText("MOCK", { exact: true })).toBeVisible();
   expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(page.getByText("Backend reachable")).toBeVisible();
+  const example = bank.questions.find((question) => question.id === "tech-idempotency");
+  if (!example?.hints[0]) throw new Error("Missing Home sample in the practice bank");
+  const sample = page.getByRole("region", { name: "Sample technical question" });
+  await expect(sample.getByText(example.text, { exact: true })).toBeVisible();
+  const hint = sample.getByText(example.hints[0], { exact: true });
+  await expect(hint).toBeHidden();
+  await sample.getByText("Interviewer hint").focus();
+  await page.keyboard.press("Enter");
+  await expect(hint).toBeVisible();
 });
 
 test("practice: typed question streams a grounded answer, simulated interviewer, end, export", async ({
@@ -199,6 +209,7 @@ test("knowledge shows provenance; settings change theme and text size", async ({
   const presenter = await page.context().newPage();
   await presenter.goto("/presenter.html");
   await expect(presenter.locator("html")).toHaveAttribute("data-theme", "auto");
+  await expect(page.getByLabel("Theme").locator("option:checked")).toHaveText("Black and yellow");
   await page.getByLabel("Theme").selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(presenter.locator("html")).toHaveAttribute("data-theme", "light");

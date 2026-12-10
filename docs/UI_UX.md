@@ -2,9 +2,9 @@
 
 ## Brand direction
 
-**jugaad.ai** uses the yellow canopy and black enamel of a Mumbai auto-rickshaw for its default **Auto** theme. Home pairs a rickshaw image with the practice entry point. The app keeps its lowercase wordmark and bracket-and-spark mark. Desktop users can also select the original Dark or Light appearance in Settings. Presenter follows the main window’s appearance preferences.
+**jugaad.ai** uses warm white text on charcoal, with yellow for primary actions and timers. The default theme is called **Black and yellow** in Settings. Home pairs mock interview setup with a sample question and an optional hint from the practice bank. The app keeps its lowercase wordmark and bracket-and-spark mark. Desktop users can also select the original Dark or Light appearance in Settings. Presenter follows the main window’s appearance preferences.
 
-| Token | Auto | Dark | Light |
+| Token | Black and yellow | Dark | Light |
 |---|---|---|---|
 | Background | #0E0E0C | #101215 | #F7F8F5 |
 | Surface | #191915 | #191D22 | #FFFFFF |
@@ -18,18 +18,9 @@
 | Warning | #FF9F43 | #F2C46D | #8A5A00 |
 | Information | #7CC4FF | #8CC8FF | #1D5FA0 |
 
-The live session clock and plan allowance use recessed seven-segment dials in Auto. Session time includes pauses. The allowance counts audio submitted for transcription, with seconds shown in the final minute. The Start action uses a flat yellow button. Headings and answers use the system sans stack, with monospace reserved for code, shortcuts and figures. The dial font ships locally. [Font license](LICENSES.md#bundled-desktop-font)
+The live session clock and plan allowance use seven-segment digits in the default theme. Session time includes pauses. The allowance counts audio submitted for transcription, with seconds shown in the final minute. The Start action uses a flat yellow button. Headings and answers use the system sans stack, with monospace reserved for code, shortcuts and figures. The dial font ships locally. [Font license](LICENSES.md#bundled-desktop-font)
 
 Use icons with status labels, visible keyboard focus and plain backgrounds behind live text. At larger text sizes, navigation moves above the content when the left rail would crowd it. The layout respects the user’s reduced-motion preference and the operating system setting.
-
-<details>
-<summary>Home artwork source</summary>
-
-The bundled [rickshaw cutout](../apps/desktop/src/assets/auto-rickshaw.webp) was generated with the built-in ImageGen tool and exported to WebP. The generation prompt was:
-
-> Product photograph for the Home panel of an Indian interview-practice desktop app. One classic Mumbai black-and-yellow auto-rickshaw, beautifully maintained, yellow canvas canopy over a black enamel lower body, round headlamp, slim chrome trim. Entire vehicle visible in a front three-quarter view, nose points left. Confident warm studio light, sharp recognizable silhouette, authentic proportions. A clean editorial spot image, centered and tightly framed, isolated on transparent background. No text, logo, people, props, scenery, floor, or cast shadow.
-
-</details>
 
 ## Desktop information architecture
 

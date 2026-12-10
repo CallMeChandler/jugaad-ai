@@ -373,6 +373,10 @@ Not changed: screen-share visibility. Requests to exclude the window from captur
 - Browser checks exercised the redesigned Home, session setup, streaming answers, charts, screenshot handoff controls, and theme synchronization. All 147 desktop and three web unit tests passed, along with 13 desktop and eight web browser tests. Visual checks used a mock session at 1280×820 and 960×640, including 200% text. Workspace typechecking, lint and both frontend builds passed. The Linux Rust suite passed 46 unit and five portal tests. The opt-in audio-hardware test was skipped. Rust formatting and all-target Clippy passed.
 - macOS AppKit opacity calls were type-checked for Apple Silicon in isolation. Windows and macOS runtime visuals and a live Google Meet audience check for this build remain unverified.
 
+## Interview practice on Home (2026-12-10)
+
+Home now shows the payment API idempotency question from the mock interview bank with its first hint in a keyboard-accessible disclosure. Users can read the example before starting a session. Settings labels the default palette **Black and yellow** and preserves saved theme selections. Desktop lint, typechecking, the production frontend build and five targeted Playwright tests passed. The tests compare the sample with the bank, open its hint using the keyboard, check theme synchronization and run the accessibility sweep in all three themes.
+
 ## Next task
 
 Not code on this host: the remaining release blockers need people and resources (`docs/RELEASE_READINESS.md`):
