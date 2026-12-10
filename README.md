@@ -8,6 +8,8 @@ For an authorized presentation, open **Presenter view** from a desktop session t
 
 On supported capture paths, authorised live sessions can use same-display Presenter privacy with separate organiser approval. Use a synthetic preview to check the audience view before revealing answers. [Setup and platform limits](docs/adr/0031-presenter-view.md#verify-a-physical-display-share)
 
+In a session that allows screenshots, choose **Capture screen…** in Presenter, pick and review one image in the session window, then choose **Ask about screenshot**. Real image analysis requires a configured vision model. To try an illustrative visualization in mock mode, ask **Draw a sample chart of API requests**. [Snapshot flow](docs/adr/0017-explicit-screen-snapshots.md#presenter-handoff) · [Chart and diagram formats](docs/adr/0019-safe-flowchart-subset.md)
+
 > **Status: alpha.** Mock mode (the default) runs offline with deterministic fixtures and synthetic data, with no keys and no paid calls. A real mode (Deepgram speech-to-text plus OpenAI answers, behind an operator daily budget) is implemented and tested against local fakes, but **has not been run against the live providers yet**. Storage is in-memory by default; PostgreSQL storage is available and tested locally (see below). See [docs/STATUS.md](docs/STATUS.md) for exactly what is tested and what isn't.
 
 | Path | What it is |

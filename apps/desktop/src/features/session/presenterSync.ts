@@ -129,8 +129,8 @@ export function canPresentPrivately(
   );
 }
 
-export function frameFor(sessionId: string): PresenterFrame {
-  const { view } = useSession.getState();
+export function frameFor(sessionId: string, screenshotAllowed = false): PresenterFrame {
+  const { view, conn } = useSession.getState();
   if (
     view?.sessionId !== sessionId ||
     view.state?.status === "ended" ||
@@ -143,6 +143,7 @@ export function frameFor(sessionId: string): PresenterFrame {
   const answer = question ? currentAnswerFor(view, question.question_id) : null;
   return {
     question: question ? boundedText(question.text, 4096) : null,
+    screenshot_allowed: screenshotAllowed && conn === "open",
     question_info: question
       ? { origin: question.origin, kind: question.kind, is_follow_up: question.is_follow_up }
       : null,
@@ -189,6 +190,7 @@ export function connectPresenter(
   sessionId: string,
   report: (state: PresenterState) => void,
   privacyApproved: () => boolean = () => false,
+  screenshotAllowed: () => boolean = () => false,
 ) {
   let disposed = false;
   let phase: Phase = "connecting";
@@ -273,7 +275,7 @@ export function connectPresenter(
           closePrivate();
           return null;
         }
-        const frame = frameFor(sessionId);
+        const frame = frameFor(sessionId, screenshotAllowed());
         const verify = verifyWindow;
         verifyWindow = false;
         if (!verify && sameFrame(frame, lastFrame)) return null;
@@ -318,12 +320,13 @@ export function connectPresenter(
   );
 
   function startUpdates(force = false) {
-    unsubscribe = useSession.subscribe(({ view }, previous) => {
+    unsubscribe = useSession.subscribe(({ view, conn }, previous) => {
       if (privateMode && !privacyAllowed()) {
         closePrivate();
         return;
       }
       if (
+        conn !== previous.conn ||
         view?.activeQuestionId !== previous.view?.activeQuestionId ||
         view?.questions !== previous.view?.questions ||
         view?.answers !== previous.view?.answers ||
@@ -344,7 +347,7 @@ export function connectPresenter(
     try {
       const initial = await send(async () => {
         if (disposed || phase !== "opening") return null;
-        const frame = frameFor(sessionId);
+        const frame = frameFor(sessionId, screenshotAllowed());
         await presenterOpen(sessionId, frame);
         return frame;
       });
@@ -427,5 +430,14 @@ export function connectPresenter(
       void send(() => presenterClose(sessionId)).catch(() => undefined);
   }
 
-  return { open, openPrivate, verifyPrivacy, redactPrivacy, closePrivate, close, dispose };
+  return {
+    open,
+    openPrivate,
+    verifyPrivacy,
+    redactPrivacy,
+    closePrivate,
+    close,
+    dispose,
+    refreshScreenshotPermission: () => queueUpdate(),
+  };
 }

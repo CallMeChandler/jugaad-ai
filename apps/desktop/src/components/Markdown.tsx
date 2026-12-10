@@ -1,9 +1,8 @@
 /**
  * Safe markdown for model output and documents: no raw HTML (react-markdown default),
  * sanitized AST, no images, and links rendered as inert text with the URL visible —
- * model output can never navigate the app or load remote content. ```mermaid blocks
- * are drawn only when they fit a small validated flowchart subset (see lib/flowchart);
- * otherwise the source is shown.
+ * model output can never navigate the app or load remote content. Mermaid and
+ * chart fences render only after validating their data. Other syntax stays text.
  */
 import { Check, Copy, Play } from "lucide-react";
 import { memo, useMemo, useState, type ReactNode } from "react";
@@ -12,7 +11,9 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
 import { runnableLanguage, useRunCode } from "../features/session/runCodeContext";
+import { parseDataChart } from "../lib/dataChart";
 import { parseFlowchart } from "../lib/flowchart";
+import { DataChart } from "./DataChart";
 import { Flowchart } from "./Flowchart";
 
 function CopyButton({ text }: { text: string }) {
@@ -59,11 +60,35 @@ function MermaidBlock({ code, children }: { code: string; children: ReactNode })
   }
   return (
     <>
-      <div className="overflow-x-auto p-3">
+      <div className="overflow-x-auto p-3" role="region" aria-label="Diagram viewport" tabIndex={0}>
         <Flowchart chart={chart} />
       </div>
       <details className="border-t border-line px-3 py-1 text-xs text-muted">
         <summary className="cursor-pointer">Diagram source</summary>
+        <pre className="overflow-x-auto py-2 text-[0.85rem] leading-relaxed">{children}</pre>
+      </details>
+    </>
+  );
+}
+
+function ChartBlock({ code, children }: { code: string; children: ReactNode }) {
+  const chart = useMemo(() => parseDataChart(code), [code]);
+  if (!chart) {
+    return (
+      <>
+        <pre className="overflow-x-auto p-3 text-[0.85rem] leading-relaxed">{children}</pre>
+        <p className="border-t border-line px-3 py-1 text-xs text-muted">
+          Chart shown as source. Use a plain-text title and matching lists of plain-text labels and
+          finite values for a bar or line chart.
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      <DataChart chart={chart} />
+      <details className="border-t border-line px-3 py-1 text-xs text-muted">
+        <summary className="cursor-pointer">Chart source</summary>
         <pre className="overflow-x-auto py-2 text-[0.85rem] leading-relaxed">{children}</pre>
       </details>
     </>
@@ -114,15 +139,27 @@ function makeComponents(runnable: boolean): Components {
               <CopyButton text={code} />
             </span>
           </div>
-          {lang === "mermaid" ? (
-            <MermaidBlock code={code}>{children}</MermaidBlock>
-          ) : (
-            <pre className="overflow-x-auto p-3 text-[0.85rem] leading-relaxed">{children}</pre>
-          )}
+          <FencedBlock language={lang} code={code}>
+            {children}
+          </FencedBlock>
         </div>
       );
     },
   };
+}
+
+function FencedBlock({
+  language,
+  code,
+  children,
+}: {
+  language: string;
+  code: string;
+  children: ReactNode;
+}) {
+  if (language === "mermaid") return <MermaidBlock code={code}>{children}</MermaidBlock>;
+  if (language === "chart") return <ChartBlock code={code}>{children}</ChartBlock>;
+  return <pre className="overflow-x-auto p-3 text-[0.85rem] leading-relaxed">{children}</pre>;
 }
 
 const components = makeComponents(false);

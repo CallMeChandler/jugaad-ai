@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "presenter_close",
     "presenter_snapshot",
     "presenter_subscribe",
+    "presenter_request_screenshot",
     "presenter_privacy_capability",
     "presenter_open_private",
     "presenter_verify_privacy",

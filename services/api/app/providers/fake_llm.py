@@ -71,6 +71,8 @@ class FakeLLM:
         )
 
     def _compose_text(self, ctx: AnswerContext) -> str:
+        if ctx.question.strip().lower().rstrip("?.") == "draw a sample chart of api requests":
+            return canned_answers()["sample-api-request-chart"]
         if ctx.style == AnswerStyle.STAR or ctx.kind in (
             QuestionKind.BEHAVIORAL,
             QuestionKind.PERSONAL,

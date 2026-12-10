@@ -94,9 +94,7 @@ const PNG = Buffer.from(
   "base64",
 );
 
-test("practice: attach a previewed screenshot; system design draws a safe diagram", async ({
-  page,
-}) => {
+test("practice: preview a screenshot and draw a diagram and data chart", async ({ page }) => {
   await page.goto("/");
   await page
     .getByRole("button", { name: /^Practice/ })
@@ -135,6 +133,13 @@ test("practice: attach a previewed screenshot; system design draws a safe diagra
     timeout: 20_000,
   });
   await expect(answer.getByText("Diagram source")).toBeVisible();
+
+  await composer.fill("Draw a sample chart of API requests");
+  await composer.press("Enter");
+  await expect(answer.getByRole("img", { name: "Sample API requests" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(answer.getByText("Chart source")).toBeVisible();
 });
 
 test("knowledge shows provenance; settings change theme and text size", async ({ page }) => {

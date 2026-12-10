@@ -1,16 +1,30 @@
 import type { AnswerStyle, SnapshotOut } from "@jugaad/contracts";
 import { ImagePlus, Send, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "../../components/ui/button";
 import { Select } from "../../components/ui/form";
 import { api } from "../../lib/api";
+import { isTauri } from "../../lib/native";
+import { onPresenterScreenshotRequested } from "../../lib/presenter";
 import { imageFromClipboard, type PickedImage } from "../../lib/screenshot";
 import { useSession } from "../../store/session";
 import { STYLE_OPTIONS } from "./labels";
 import { SnapshotDialog } from "./SnapshotDialog";
 
 const draftKey = (sessionId: string) => `jugaad.draft.${sessionId}`;
+const DEFAULT_SCREENSHOT_QUESTION =
+  "Analyze the screenshot. Explain the key information and answer any question it shows. For coding or design tasks, include the approach, implementation, and complexity where relevant.";
+
+function isConnectedSession(sessionId: string): boolean {
+  const { view, conn } = useSession.getState();
+  return (
+    conn === "open" &&
+    view?.sessionId === sessionId &&
+    view.state?.status !== "ended" &&
+    view.state?.status !== "failed"
+  );
+}
 
 /**
  * Typed question input. Draft text is kept in sessionStorage (cleared when the app
@@ -21,12 +35,14 @@ export function Composer({
   sessionId,
   disabled,
   snapshotBlocked = null,
+  presenterScreenshotAllowed = false,
   providerMode = "mock",
 }: {
   sessionId: string;
   disabled: boolean;
   /** Why screenshots are not allowed in this session (null = allowed). */
   snapshotBlocked?: string | null;
+  presenterScreenshotAllowed?: boolean;
   providerMode?: "mock" | "real";
 }) {
   const ask = useSession((s) => s.ask);
@@ -37,8 +53,58 @@ export function Composer({
   const [snapOpen, setSnapOpen] = useState(false);
   const [snapKey, setSnapKey] = useState(0);
   const [pasted, setPasted] = useState<PickedImage | null>(null);
+  const [fromPresenter, setFromPresenter] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const blockedId = useId();
+
+  const previewBlock =
+    snapshotBlocked ??
+    (disabled
+      ? "Reconnect to the session before using a screenshot."
+      : fromPresenter && !presenterScreenshotAllowed
+        ? "Screenshot questions are unavailable for this session."
+        : null);
+
+  const openPresenterScreenshot = useEffectEvent(({ session_id }: { session_id: string }) => {
+    if (session_id !== sessionId) return;
+    if (
+      disabled ||
+      snapshotBlocked ||
+      !presenterScreenshotAllowed ||
+      !isConnectedSession(sessionId)
+    ) {
+      setRequestError(snapshotBlocked ?? "Screenshot questions are unavailable for this session.");
+      return;
+    }
+    setRequestError(null);
+    if (snapOpen) return;
+    setFromPresenter(true);
+    setPasted(null);
+    setSnapKey((key) => key + 1);
+    setSnapOpen(true);
+  });
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let live = true;
+    let unlisten: (() => void) | undefined;
+    void onPresenterScreenshotRequested((event) => {
+      if (live) openPresenterScreenshot(event);
+    }).then(
+      (stop) => {
+        if (live) unlisten = stop;
+        else stop();
+      },
+      () => {
+        if (live) setRequestError("Could not receive Presenter screenshot requests.");
+      },
+    );
+    return () => {
+      live = false;
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     if (text) sessionStorage.setItem(draftKey(sessionId), text);
@@ -74,11 +140,24 @@ export function Composer({
     setAttached(null);
   };
 
+  function askFromPreview(screenshot: SnapshotOut, question: string): boolean {
+    return (
+      previewBlock === null &&
+      isConnectedSession(sessionId) &&
+      ask(
+        question.trim() || DEFAULT_SCREENSHOT_QUESTION,
+        style === "auto" ? null : style,
+        undefined,
+        screenshot.id,
+      )
+    );
+  }
+
   return (
     <form onSubmit={submit} className="border-t border-line bg-surface px-5 py-3">
-      {commandError ? (
+      {requestError || commandError ? (
         <p role="alert" className="mb-2 text-xs text-warn">
-          {commandError}
+          {requestError ?? commandError}
         </p>
       ) : null}
       {attached ? (
@@ -110,6 +189,8 @@ export function Composer({
             const img = imageFromClipboard(e.clipboardData);
             if (!img || snapshotBlocked || disabled) return;
             e.preventDefault();
+            setRequestError(null);
+            setFromPresenter(false);
             setPasted({ blob: img, origin: "paste" });
             setSnapKey((k) => k + 1);
             setSnapOpen(true);
@@ -132,6 +213,8 @@ export function Composer({
         <Button
           type="button"
           onClick={() => {
+            setRequestError(null);
+            setFromPresenter(false);
             setPasted(null);
             setSnapKey((k) => k + 1);
             setSnapOpen(true);
@@ -174,6 +257,8 @@ export function Composer({
         sessionId={sessionId}
         providerMode={providerMode}
         initial={pasted}
+        blocked={previewBlock}
+        onAsk={fromPresenter ? askFromPreview : null}
         onAttached={(snap) => {
           if (attached && attached.id !== snap.id)
             void api.deleteSnapshot(sessionId, attached.id).catch(() => undefined);

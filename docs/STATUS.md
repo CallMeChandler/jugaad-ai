@@ -359,6 +359,12 @@ Not changed: screen-share visibility. Requests to exclude the window from captur
 - Question detection itself was already automatic. The server's `question.detected` events become the active question and stream to Presenter, and the empty state no longer says to select a question.
 - Checks: desktop typecheck, lint, Prettier, 116 desktop unit tests, 10 desktop browser tests, Rust formatting, Clippy (all targets) and 45 Rust library tests plus 5 integration tests passed. A production build confirmed the Presenter bundle (5.6 KB plus shared UI) contains no WebSocket, API path, auth header or capture code. Untested: the new layout in a real Tauri window with live audio.
 
+## Presenter screenshots and visuals (2026-12-10)
+
+- **Capture screen…** requests the main session’s existing screenshot dialog for an eligible, connected Presenter. The session chooses and previews one image, then **Ask about screenshot** submits an optional prompt or requests a general explanation. Presenter can open that dialog only for its current session and receives the answer via the existing feed. Screenshots still require separate consent in authorized live sessions. [ADR 0017](adr/0017-explicit-screen-snapshots.md#presenter-handoff)
+- The shared answer renderer draws validated bar charts, line charts and architecture flowcharts in both windows. Large flowcharts can scroll at readable size. Model prompts specify the supported formats and ask the model to use the supplied data. Mock mode provides a fictional example for **Draw a sample chart of API requests**. [ADR 0019](adr/0019-safe-flowchart-subset.md)
+- 143 desktop unit tests, the targeted browser end-to-end case, 30 API tests for model prompts and snapshots, 10 Rust Presenter tests, desktop lint and production build, Rust formatting and all-target Clippy passed. The production Presenter bundle contains the screenshot request bridge and excludes the capture, upload and realtime clients. Isolated KDE Wayland smoke verified the native Presenter handoff, preview of a synthetic PNG, explicit upload and delivery of the mock answer. It used the file chooser input. The live screenshot picker, real vision analysis and audience capture were outside this run.
+
 ## Next task
 
 Not code on this host: the remaining release blockers need people and resources (`docs/RELEASE_READINESS.md`):

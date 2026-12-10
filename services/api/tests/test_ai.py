@@ -117,6 +117,19 @@ def test_prompt_fences_untrusted_text_and_resists_fence_escape() -> None:
     assert hostile not in messages[0]["content"]
 
 
+def test_visual_output_prompt_and_mock_chart_example() -> None:
+    ctx, _ = _resume_evidence("Draw a sample chart of API requests")
+    system = build_messages(ctx)[0]["content"]
+    assert '"type":"bar"' in system
+    assert "clearly readable in the attachment" in system
+    assert "flowchart TD" in system
+    assert "no directives, HTML, external links" in system
+
+    answer = FakeLLM(delay_ms=0).compose(ctx)
+    assert "fictional" in answer
+    assert '```chart\n{"type":"bar","title":"Sample API requests"' in answer
+
+
 def test_invalid_citations_are_detected() -> None:
     ctx, _ = _resume_evidence("cache")
     assert invalid_citations("Claim [E9] and [E1]", ctx.evidence) == ["E9"]

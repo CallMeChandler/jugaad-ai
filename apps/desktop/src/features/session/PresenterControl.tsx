@@ -16,6 +16,7 @@ interface PresenterControlProps {
   sessionId: string;
   available: boolean;
   privateApproved: boolean;
+  screenshotAllowed?: boolean;
   answersRedacted: boolean;
   onAnswersRedacted: (redacted: boolean) => void;
   refreshApproval: () => Promise<boolean>;
@@ -113,6 +114,7 @@ export function PresenterControl({
   sessionId,
   available,
   privateApproved,
+  screenshotAllowed = false,
   answersRedacted,
   onAnswersRedacted,
   refreshApproval,
@@ -120,6 +122,7 @@ export function PresenterControl({
   const native = isTauri();
   const connection = useRef<ReturnType<typeof connectPresenter> | null>(null);
   const approval = useRef(privateApproved);
+  const screenshotPermission = useRef(screenshotAllowed);
   const previewVersion = useRef(0);
   const nativeVerificationVersion = useRef<number | null>(null);
   const [state, setState] = useState<PresenterState>({ phase: "connecting", error: null });
@@ -162,9 +165,20 @@ export function PresenterControl({
     else if (!privateApproved) connection.current?.closePrivate();
   }, [available, privateApproved]);
 
+  useLayoutEffect(() => {
+    if (screenshotPermission.current === screenshotAllowed) return;
+    screenshotPermission.current = screenshotAllowed;
+    connection.current?.refreshScreenshotPermission();
+  }, [screenshotAllowed]);
+
   useEffect(() => {
     if (!native) return;
-    const presenter = connectPresenter(sessionId, setState, () => approval.current);
+    const presenter = connectPresenter(
+      sessionId,
+      setState,
+      () => approval.current,
+      () => screenshotPermission.current,
+    );
     connection.current = presenter;
     return () => {
       connection.current = null;

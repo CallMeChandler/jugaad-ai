@@ -47,17 +47,31 @@ function fit(label: string, width: number): string {
 
 export function Flowchart({ chart }: { chart: Chart }) {
   const layout = useMemo(() => layoutFlowchart(chart), [chart]);
-  const marker = `arrow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const marker = `arrow-${id}`;
+  const description = `flow-edges-${id}`;
   const summary = `Diagram with ${chart.nodes.length} steps: ${chart.nodes.map((n) => n.label).join(", ")}`;
+  const labels = new Map(chart.nodes.map((node) => [node.id, node.label]));
   return (
     <svg
       role="img"
       aria-label={summary}
+      aria-describedby={chart.edges.length ? description : undefined}
       viewBox={`0 0 ${layout.width} ${layout.height}`}
       width={layout.width}
-      style={{ maxWidth: "100%", height: "auto" }}
-      className="block"
+      height={layout.height}
+      className="block max-w-none"
     >
+      {chart.edges.length ? (
+        <desc id={description}>
+          {chart.edges
+            .map(({ from, to, label, arrow }) => {
+              const connection = `${labels.get(from)} ${arrow ? "to" : "linked with"} ${labels.get(to)}`;
+              return label ? `${connection} (${label})` : connection;
+            })
+            .join(". ")}
+        </desc>
+      ) : null}
       <defs>
         <marker
           id={marker}

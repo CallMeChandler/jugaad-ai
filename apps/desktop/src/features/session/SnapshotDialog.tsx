@@ -1,9 +1,10 @@
 import type { SnapshotOut } from "@jugaad/contracts";
 import { Camera, FileImage, ShieldAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
+import { Field, Textarea } from "../../components/ui/form";
 import { Banner } from "../../components/ui/misc";
 import { api, describeError } from "../../lib/api";
 import {
@@ -24,6 +25,8 @@ const ORIGIN_LABEL: Record<PickedImage["origin"], string> = {
   file: "image file",
   paste: "pasted image",
 };
+
+type ScreenshotOperation = { cancelled: boolean };
 
 /** Local preview only: an object URL revoked when the preview goes away. */
 function PreviewImage({ image }: { image: PickedImage }) {
@@ -63,6 +66,8 @@ export function SnapshotDialog({
   sessionId,
   providerMode,
   initial,
+  blocked,
+  onAsk,
   onAttached,
 }: {
   open: boolean;
@@ -71,13 +76,54 @@ export function SnapshotDialog({
   providerMode: "mock" | "real";
   /** Pre-selected image (paste); skips straight to the preview. */
   initial: PickedImage | null;
+  blocked: string | null;
+  /** Presenter-origin preview submits one question directly. */
+  onAsk: ((snapshot: SnapshotOut, question: string) => boolean) | null;
   onAttached: (snap: SnapshotOut) => void;
 }) {
   // Fresh state per opening: the parent remounts this dialog (key) each time it opens.
   const [picked, setPicked] = useState<PickedImage | null>(initial);
   const [notice, setNotice] = useState<{ tone: "warn" | "danger"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const questionId = useId();
+  const operation = useRef<ScreenshotOperation | null>(null);
+  const allowed = useRef(false);
+
+  useLayoutEffect(() => {
+    allowed.current = open && blocked === null;
+    if (!allowed.current && operation.current) operation.current.cancelled = true;
+    return () => {
+      allowed.current = false;
+    };
+  }, [open, blocked]);
+
+  useLayoutEffect(
+    () => () => {
+      operation.current = null;
+    },
+    [],
+  );
+
+  function begin(): ScreenshotOperation | null {
+    if (operation.current || !allowed.current) return null;
+    const ticket = { cancelled: false };
+    operation.current = ticket;
+    setBusy(true);
+    setNotice(null);
+    return ticket;
+  }
+
+  function mayComplete(ticket: ScreenshotOperation): boolean {
+    return operation.current === ticket && !ticket.cancelled && allowed.current;
+  }
+
+  function finish(ticket: ScreenshotOperation) {
+    if (operation.current !== ticket) return;
+    operation.current = null;
+    setBusy(false);
+  }
 
   const accept = (img: PickedImage) => {
     const problem = validateImageBlob(img.blob);
@@ -90,39 +136,56 @@ export function SnapshotDialog({
   };
 
   const close = () => {
+    operation.current = null;
+    setBusy(false);
     setPicked(null); // discard: the image is dropped from the app
     onOpenChange(false);
   };
 
   const capture = async () => {
-    setBusy(true);
-    setNotice(null);
+    const ticket = begin();
+    if (!ticket) return;
     try {
-      accept(await captureScreen());
+      const screenshot = await captureScreen();
+      if (mayComplete(ticket)) accept(screenshot);
     } catch (e) {
+      if (!mayComplete(ticket)) return;
       const cancelled = e instanceof SnapshotPickError && e.cancelled;
       setNotice({
         tone: cancelled ? "warn" : "danger",
         text: e instanceof Error ? e.message : "Screenshot failed.",
       });
     } finally {
-      setBusy(false);
+      finish(ticket);
     }
   };
 
-  const attach = async () => {
+  const submit = async () => {
     if (!picked) return;
-    setBusy(true);
-    setNotice(null);
+    const ticket = begin();
+    if (!ticket) return;
+    let uploaded: SnapshotOut | null = null;
     try {
-      const snap = await api.submitSnapshot(sessionId, picked.blob);
-      onAttached(snap);
-      setPicked(null);
-      onOpenChange(false);
+      uploaded = await api.submitSnapshot(sessionId, picked.blob);
+      if (!mayComplete(ticket)) return;
+      if (onAsk) {
+        if (!onAsk(uploaded, question)) {
+          setNotice({
+            tone: "danger",
+            text: "Could not send the screenshot question. Check your session connection and retry.",
+          });
+          return;
+        }
+      } else {
+        onAttached(uploaded);
+      }
+      uploaded = null;
+      close();
     } catch (e) {
-      setNotice({ tone: "danger", text: describeError(e) });
+      if (mayComplete(ticket)) setNotice({ tone: "danger", text: describeError(e) });
     } finally {
-      setBusy(false);
+      if (uploaded) void api.deleteSnapshot(sessionId, uploaded.id).catch(() => undefined);
+      finish(ticket);
     }
   };
 
@@ -130,11 +193,17 @@ export function SnapshotDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => (o ? onOpenChange(true) : close())}
-      title={picked ? "Preview screenshot" : "Attach a screenshot"}
+      title={
+        picked ? "Preview screenshot" : onAsk ? "Screenshot for Presenter" : "Attach a screenshot"
+      }
       description={
         picked
-          ? "Check the whole image before attaching. Only this image is sent."
-          : "Attach one image to your next question. You will preview it first; nothing is captured automatically."
+          ? onAsk
+            ? "Review the image before asking about it. The preview is open in the main Jugaad window."
+            : "Check the whole image before attaching. Only this image is sent."
+          : onAsk
+            ? "Jugaad opened the main window for this screenshot. Check what your audience can see before choosing an image."
+            : "Attach one image to your next question. You will preview it first; nothing is captured automatically."
       }
       footer={
         picked ? (
@@ -142,8 +211,18 @@ export function SnapshotDialog({
             <Button variant="ghost" onClick={close} disabled={busy}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={() => void attach()} disabled={busy}>
-              {busy ? "Attaching…" : "Attach to next question"}
+            <Button
+              variant="primary"
+              onClick={() => void submit()}
+              disabled={busy || blocked !== null}
+            >
+              {onAsk
+                ? busy
+                  ? "Sending…"
+                  : "Ask about screenshot"
+                : busy
+                  ? "Attaching…"
+                  : "Attach to next question"}
             </Button>
           </>
         ) : (
@@ -154,6 +233,7 @@ export function SnapshotDialog({
       }
     >
       <div className="space-y-3">
+        {blocked ? <Banner title="Screenshot unavailable">{blocked}</Banner> : null}
         {notice ? (
           <Banner tone={notice.tone} title={notice.tone === "warn" ? "No screenshot" : "Problem"}>
             {notice.text}
@@ -178,16 +258,31 @@ export function SnapshotDialog({
                 The server keeps it in memory for up to 15 minutes and never saves it.
               </p>
             </div>
+            {onAsk ? (
+              <Field
+                label="Question about this screenshot (optional)"
+                htmlFor={questionId}
+                hint="Leave blank for an explanation and an answer to any visible question."
+              >
+                <Textarea
+                  id={questionId}
+                  value={question}
+                  maxLength={2000}
+                  disabled={busy || blocked !== null}
+                  onChange={(event) => setQuestion(event.target.value)}
+                />
+              </Field>
+            ) : null}
           </>
         ) : (
           <div className="flex flex-wrap gap-2">
             {canCaptureScreen() ? (
-              <Button onClick={() => void capture()} disabled={busy}>
+              <Button onClick={() => void capture()} disabled={busy || blocked !== null}>
                 <Camera className="h-4 w-4" aria-hidden />
                 {busy ? "Waiting for your selection…" : "Capture screen…"}
               </Button>
             ) : null}
-            <Button onClick={() => fileRef.current?.click()} disabled={busy}>
+            <Button onClick={() => fileRef.current?.click()} disabled={busy || blocked !== null}>
               <FileImage className="h-4 w-4" aria-hidden /> Choose image file…
             </Button>
             <input
@@ -197,6 +292,7 @@ export function SnapshotDialog({
               className="sr-only"
               aria-label="Image file"
               tabIndex={-1}
+              disabled={busy || blocked !== null}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 e.target.value = "";

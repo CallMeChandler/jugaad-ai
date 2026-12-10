@@ -1,5 +1,6 @@
 //! An ordinary companion window for explicitly started, authorized presentations.
 //! Only the current presentation frame lives here, in process memory.
+//! Screenshot requests route to the main window's existing picker and preview.
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -17,6 +18,7 @@ const PRESENTER: &str = "presenter";
 const PRESENTER_TITLE: &str = "Jugaad AI Presenter";
 const PRIVATE_PRESENTER_TITLE: &str = "Jugaad AI Private Presenter";
 const CLOSED_EVENT: &str = "presenter://closed";
+const SCREENSHOT_REQUESTED_EVENT: &str = "presenter://screenshot-requested";
 const PRIVACY_PREVIEW: &str = "Presenter visibility test";
 const MAX_QUESTION_BYTES: usize = 4 * 1024;
 const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
@@ -41,6 +43,9 @@ pub(crate) struct PresenterFrame {
     /// The most recent transcript lines, oldest first.
     #[serde(default)]
     transcript: Vec<TranscriptLine>,
+    /// Whether the owner's current session can open screenshot controls.
+    #[serde(default)]
+    screenshot_allowed: bool,
 }
 
 impl PresenterFrame {
@@ -140,7 +145,7 @@ pub(crate) struct PresenterSnapshot {
 }
 
 #[derive(Clone, Serialize)]
-struct PresenterClosed {
+struct PresenterSessionEvent {
     session_id: String,
 }
 
@@ -372,6 +377,27 @@ impl PresenterData {
             subscriber.pending = false;
         }
         Some(presentation.snapshot.clone())
+    }
+
+    fn screenshot_request(&self) -> NativeResult<PresenterSessionEvent> {
+        let PresenterWindow::Open(presentation) = &self.window else {
+            return Err(NativeError::Cancelled(
+                "The Presenter window is closed.".into(),
+            ));
+        };
+        if presentation.mode == PresenterMode::PrivacyPreview {
+            return Err(NativeError::PermissionDenied(
+                "Finish the Presenter visibility check before opening screenshot controls.".into(),
+            ));
+        }
+        if !presentation.snapshot.frame.screenshot_allowed {
+            return Err(NativeError::PermissionDenied(
+                "Screenshot controls are unavailable for this session.".into(),
+            ));
+        }
+        Ok(PresenterSessionEvent {
+            session_id: presentation.session_id.clone(),
+        })
     }
 
     /// Drop the frame immediately while the OS finishes closing the actual window.
@@ -707,6 +733,25 @@ pub(crate) fn presenter_subscribe(
     Ok(())
 }
 
+#[tauri::command]
+pub(crate) async fn presenter_request_screenshot(
+    app: AppHandle,
+    caller: WebviewWindow,
+    state: State<'_, PresenterState>,
+) -> NativeResult<()> {
+    require_caller(caller.label(), PRESENTER)?;
+    let _command = state.commands.lock().await;
+    let request = state.data().screenshot_request()?;
+    crate::tray::restore_main(&app)
+        .map_err(|_| NativeError::Internal("Could not open the main window.".into()))?;
+    app.emit_to(
+        EventTarget::webview_window(OWNER),
+        SCREENSHOT_REQUESTED_EVENT,
+        request,
+    )
+    .map_err(|_| NativeError::Internal("Could not open screenshot controls.".into()))
+}
+
 fn notify_close(state: &PresenterState, subscriber: Option<Subscriber>) {
     // Ask the child to clear even if the OS delays destroying the native window.
     if let Some(subscriber) = subscriber {
@@ -744,7 +789,7 @@ pub(crate) fn on_window_destroyed(app: &AppHandle, label: &str) {
             let state = app.state::<PresenterState>();
             let presentation = state.data().take_presentation(PresenterWindow::Closed);
             if let Some(presentation) = presentation {
-                let closed = PresenterClosed {
+                let closed = PresenterSessionEvent {
                     session_id: presentation.session_id,
                 };
                 let _ = app.emit_to(EventTarget::webview_window(OWNER), CLOSED_EVENT, closed);
@@ -851,7 +896,8 @@ mod tests {
             "listening": { "capture_active": true, "sources": ["system", "mic"], "auto_suggest": true },
             "transcript": [
                 { "source": "system", "speaker": "unknown", "text": "Tell me about", "partial": true }
-            ]
+            ],
+            "screenshot_allowed": false
         });
         let frame: PresenterFrame = serde_json::from_value(source.clone()).unwrap();
         let wire = serde_json::to_value(PresenterSnapshot {
@@ -865,10 +911,11 @@ mod tests {
             json!({ "revision": 7, "frame": source, "privacy_preview": false })
         );
         // Older frames without the optional fields still parse.
-        assert!(serde_json::from_value::<PresenterFrame>(json!({
+        let legacy: PresenterFrame = serde_json::from_value(json!({
             "question": null, "answer": null
         }))
-        .is_ok());
+        .unwrap();
+        assert!(!legacy.screenshot_allowed);
         assert!(serde_json::from_value::<PresenterFrame>(json!({
             "question": null, "answer": null, "notes": "Not part of a presentation"
         }))
@@ -991,6 +1038,45 @@ mod tests {
     }
 
     #[test]
+    fn screenshot_requests_use_the_open_presenters_session_and_reject_preview() {
+        let mut data = PresenterData::default();
+        let allowed_frame = || PresenterFrame {
+            screenshot_allowed: true,
+            ..frame("Test question")
+        };
+        assert!(data.screenshot_request().is_err());
+        data.reserve(
+            "ordinary".into(),
+            InitialPresentation::Ordinary(allowed_frame()),
+        )
+        .unwrap();
+        assert!(data.screenshot_request().is_err());
+        assert!(data.opened());
+        assert_eq!(data.screenshot_request().unwrap().session_id, "ordinary");
+        assert!(data
+            .update("ordinary", frame("Consent unavailable"))
+            .unwrap()
+            .is_some());
+        assert!(data.screenshot_request().is_err());
+        assert!(data.take_presentation(PresenterWindow::Closed).is_some());
+
+        data.reserve("private".into(), InitialPresentation::Private)
+            .unwrap();
+        assert!(data.opened());
+        assert!(data.screenshot_request().is_err());
+        let revision = data.privacy_preview_revision("private", None).unwrap();
+        data.verify_privacy("private", revision).unwrap();
+        assert!(data.screenshot_request().is_err());
+        assert!(data.update("private", allowed_frame()).unwrap().is_some());
+        let request = serde_json::to_value(data.screenshot_request().unwrap()).unwrap();
+        assert_eq!(request, json!({ "session_id": "private" }));
+        data.redact("private").unwrap();
+        assert!(data.screenshot_request().is_err());
+        data.begin_close(Some("private"));
+        assert!(data.screenshot_request().is_err());
+    }
+
+    #[test]
     fn validation_bounds_payload_and_session_id() {
         assert!(validate_session_id("01995230-aaaa-4666-9b30-0123456789ab").is_ok());
         assert!(validate_session_id("").is_err());
@@ -1075,6 +1161,7 @@ mod tests {
             &[
                 json!("allow-presenter-snapshot"),
                 json!("allow-presenter-subscribe"),
+                json!("allow-presenter-request-screenshot"),
             ]
         );
         assert!(child_permissions

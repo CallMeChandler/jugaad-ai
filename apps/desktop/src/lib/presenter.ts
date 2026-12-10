@@ -16,6 +16,7 @@ export interface PresenterTranscriptLine {
 
 export interface PresenterFrame {
   question: string | null;
+  screenshot_allowed?: boolean;
   question_info?: {
     origin: "detected" | "manual";
     kind: QuestionKind;
@@ -63,6 +64,15 @@ interface PresenterClosed {
 }
 
 export const presenterSnapshot = () => invoke<PresenterSnapshot | null>("presenter_snapshot");
+
+export const requestPresenterScreenshot = () => invoke<null>("presenter_request_screenshot");
+
+export const onPresenterScreenshotRequested = (receive: (event: { session_id: string }) => void) =>
+  listen<{ session_id: string }>(
+    "presenter://screenshot-requested",
+    ({ payload }) => receive(payload),
+    { target: { kind: "WebviewWindow", label: "main" } },
+  );
 
 export async function onPresenterUpdate(
   receive: (snapshot: PresenterSnapshot) => void,

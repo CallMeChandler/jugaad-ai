@@ -1,4 +1,5 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { Camera } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Markdown } from "../../components/Markdown";
@@ -7,6 +8,7 @@ import { Badge, Banner, Card, EmptyState, Spinner } from "../../components/ui/mi
 import {
   onPresenterUpdate,
   presenterSnapshot,
+  requestPresenterScreenshot,
   type PresenterFrame,
   type PresenterSnapshot,
 } from "../../lib/presenter";
@@ -115,6 +117,38 @@ function LiveTranscript({ lines }: { lines: NonNullable<PresenterFrame["transcri
   );
 }
 
+function PresenterScreenshotButton() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function request() {
+    setPending(true);
+    setError(null);
+    try {
+      await requestPresenterScreenshot();
+    } catch {
+      setError("Could not open screenshot controls. Check the session window.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1">
+      <Button size="sm" onClick={() => void request()} disabled={pending}>
+        <Camera className="h-4 w-4" aria-hidden />
+        {pending ? "Opening screenshot controls…" : "Capture screen…"}
+      </Button>
+      <p className="text-xs text-muted">Choose and preview one image in the session window.</p>
+      {error ? (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function PresenterWindow() {
   const [feed, setFeed] = useState<Feed>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -208,6 +242,7 @@ export function PresenterWindow() {
           </Card>
         ) : (
           <>
+            {frame?.screenshot_allowed ? <PresenterScreenshotButton /> : null}
             <ListeningStatus listening={frame?.listening ?? null} />
             {frame?.question ? (
               <>

@@ -193,6 +193,7 @@ describe("presenter synchronization", () => {
   let connection: ReturnType<typeof connectPresenter>;
   let report: ReturnType<typeof vi.fn<(state: PresenterState) => void>>;
   let approved: boolean;
+  let screenshotAllowed: boolean;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -208,7 +209,13 @@ describe("presenter synchronization", () => {
     useSession.setState({ view: null, conn: "idle" });
     report = vi.fn();
     approved = false;
-    connection = connectPresenter(SESSION, report, () => approved);
+    screenshotAllowed = false;
+    connection = connectPresenter(
+      SESSION,
+      report,
+      () => approved,
+      () => screenshotAllowed,
+    );
     await Promise.resolve();
   });
 
@@ -224,6 +231,7 @@ describe("presenter synchronization", () => {
     await expect(connection.open()).resolves.toBe(true);
     expect(bridge.open).toHaveBeenCalledWith(SESSION, {
       question: QUESTION.text,
+      screenshot_allowed: false,
       question_info: { origin: "manual", kind: "system_design", is_follow_up: false },
       listening: null,
       transcript: [],
@@ -242,6 +250,7 @@ describe("presenter synchronization", () => {
     expect(bridge.update).toHaveBeenCalledTimes(1);
     expect(bridge.update).toHaveBeenLastCalledWith(SESSION, {
       question: QUESTION.text,
+      screenshot_allowed: false,
       question_info: { origin: "manual", kind: "system_design", is_follow_up: false },
       listening: null,
       transcript: [],
@@ -257,6 +266,34 @@ describe("presenter synchronization", () => {
     setSelected("Unrelated", QUESTION, "another-session");
     await vi.advanceTimersByTimeAsync(80);
     expect(bridge.update).toHaveBeenLastCalledWith(SESSION, emptyPresenterFrame());
+  });
+
+  it("withdraws the screenshot action on consent or connection loss", async () => {
+    screenshotAllowed = true;
+    setLive();
+    await connection.open();
+    expect(bridge.open).toHaveBeenCalledWith(
+      SESSION,
+      expect.objectContaining({ screenshot_allowed: true }),
+    );
+
+    screenshotAllowed = false;
+    connection.refreshScreenshotPermission();
+    await vi.advanceTimersByTimeAsync(80);
+    expect(bridge.update).toHaveBeenLastCalledWith(
+      SESSION,
+      expect.objectContaining({ screenshot_allowed: false }),
+    );
+
+    screenshotAllowed = true;
+    connection.refreshScreenshotPermission();
+    await vi.advanceTimersByTimeAsync(80);
+    useSession.setState({ conn: "reconnecting" });
+    await vi.advanceTimersByTimeAsync(80);
+    expect(bridge.update).toHaveBeenLastCalledWith(
+      SESSION,
+      expect.objectContaining({ screenshot_allowed: false }),
+    );
   });
 
   it("sends the failure reason, not partial text, for a failed answer", async () => {
@@ -283,6 +320,7 @@ describe("presenter synchronization", () => {
     await connection.open();
     expect(bridge.open).toHaveBeenCalledWith(SESSION, {
       question: QUESTION.text,
+      screenshot_allowed: false,
       question_info: { origin: "manual", kind: "system_design", is_follow_up: false },
       listening: null,
       transcript: [],

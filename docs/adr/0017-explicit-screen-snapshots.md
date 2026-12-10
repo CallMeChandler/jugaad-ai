@@ -11,7 +11,7 @@ PRD P07 requires a user-selected screen or window snapshot, with preview and exp
 ## Decision
 
 ### Capture (desktop)
-Every path starts from a user action and ends in an in-app preview with **Attach** and **Cancel**. Nothing is uploaded before Attach.
+Every path starts from a user action and displays an in-app preview. Choose **Attach to next question** from the composer or **Ask about screenshot** when requesting from Presenter. **Cancel** discards the local preview. The chosen image is uploaded after explicit submission.
 - **Linux desktop app:** the xdg-desktop-portal `Screenshot` interface via `ashpd` 0.14.3, always with `interactive: true`. The desktop shows its own dialog; the user picks what to capture or cancels.
   - Cancel (portal response 1) → `cancelled`: "Nothing was captured."
   - Refusal (response 2) → `permission_denied`, with a fallback hint.
@@ -21,6 +21,12 @@ Every path starts from a user action and ends in an in-app preview with **Attach
 - **Browser preview:** `getDisplayMedia` (the browser's own picker). One frame is taken, then the tracks stop immediately.
 - **Everywhere:** choose an image file, or paste an image into the question box.
 - **Windows and macOS** native capture is not implemented. They use the file/paste fallback (documented limitation).
+
+### Presenter handoff
+
+**Capture screen…** is available in the current Presenter window when the session allows snapshots. It restores the main window and opens the session’s screenshot dialog. The user still chooses a capture source or a file and previews the result. A question can be entered in the preview or left blank to request a general explanation, with implementation and complexity where applicable. The preview is in the main window, so check what is being shared before opening it. The answer streams into Presenter through the current session.
+
+The Presenter command accepts no content or caller-supplied session identifier. Rust derives the session from the permitted current window and sends a scoped event to the main window. The session rechecks consent and connection before handling the request. Presenter receives no image bytes or direct upload capability.
 
 ### Policy (server-authoritative, `policy.check_snapshot`)
 | Mode | Snapshots |

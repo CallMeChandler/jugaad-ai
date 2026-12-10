@@ -1,7 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "presenter",
-  "description": "Presenter window: read its current frame and subscribe to presentation updates.",
+  "description": "Presenter window: read and subscribe to its current frame, and request the main window's user-driven screenshot controls.",
   "windows": ["presenter"],
-  "permissions": ["allow-presenter-snapshot", "allow-presenter-subscribe"]
+  "permissions": [
+    "allow-presenter-snapshot",
+    "allow-presenter-subscribe",
+    "allow-presenter-request-screenshot"
+  ]
 }

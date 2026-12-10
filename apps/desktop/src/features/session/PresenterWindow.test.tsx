@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   onPresenterUpdate,
   presenterSnapshot,
+  requestPresenterScreenshot,
   type PresenterFrame,
   type PresenterSnapshot,
 } from "../../lib/presenter";
@@ -14,6 +15,7 @@ import { PresenterWindow } from "./PresenterWindow";
 vi.mock("../../lib/presenter", () => ({
   onPresenterUpdate: vi.fn(),
   presenterSnapshot: vi.fn(),
+  requestPresenterScreenshot: vi.fn(),
 }));
 
 const stop = vi.fn();
@@ -46,11 +48,32 @@ beforeEach(() => {
       return stop;
     });
   vi.mocked(presenterSnapshot).mockReset().mockResolvedValue(null);
+  vi.mocked(requestPresenterScreenshot).mockReset().mockResolvedValue(null);
 });
 
 afterEach(cleanup);
 
 describe("Presenter window", () => {
+  it("requests screenshot controls only for a frame with permission", async () => {
+    const user = userEvent.setup();
+    render(<PresenterWindow />);
+    expect(await screen.findByText("Waiting for a question")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Capture screen…" })).toBeNull();
+
+    act(() => emit({ revision: 1, frame: { ...completed.frame, screenshot_allowed: true } }));
+    await user.click(screen.getByRole("button", { name: "Capture screen…" }));
+    expect(requestPresenterScreenshot).toHaveBeenCalledExactlyOnceWith();
+
+    act(() =>
+      emit({
+        revision: 2,
+        privacy_preview: true,
+        frame: { ...completed.frame, screenshot_allowed: true },
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Capture screen…" })).toBeNull();
+  });
+
   it("waits for a question and follows the active question without controls", async () => {
     render(<PresenterWindow />);
     expect(screen.getByText("Connecting to the session")).toBeVisible();

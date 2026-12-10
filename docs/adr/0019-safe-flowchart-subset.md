@@ -28,6 +28,12 @@ UI_UX requires safe markdown.
 - `Flowchart.tsx` draws plain SVG elements. Labels are React text nodes, so they are escaped. There is no `foreignObject`, no links and no event handlers. The diagram's source remains available under "Diagram source".
 - The system-design prompt asks the model for this subset; the canned fixtures use it.
 
+## Data charts
+
+The desktop answer renderer also accepts a `chart` fence containing one JSON object with `type`, `title`, `labels` and `values`. Supported types are `bar` and `line`. The parser validates plain-text labels, matching arrays of at most 24 entries, and finite numeric values within the supported range. React renders the chart using SVG elements. An invalid chart is shown as source. The prompt instructs the model to use provided values and label requested examples as illustrative.
+
+The chart and flowchart renderers are shared by the main answer and Presenter. Wider architecture diagrams can be scrolled horizontally in Presenter. To see an illustrative chart in mock mode, ask **Draw a sample chart of API requests**.
+
 ## Consequences
 - Anything outside the subset — sequence diagrams, subgraphs and so on — appears as source only. The parser can be extended later; each addition needs a rejection test.
 - No new runtime dependency.

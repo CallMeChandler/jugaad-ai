@@ -343,6 +343,7 @@ pub fn run() {
             presenter::presenter_close,
             presenter::presenter_snapshot,
             presenter::presenter_subscribe,
+            presenter::presenter_request_screenshot,
             presenter::presenter_privacy_capability,
             presenter::presenter_open_private,
             presenter::presenter_verify_privacy,

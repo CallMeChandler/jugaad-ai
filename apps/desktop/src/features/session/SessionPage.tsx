@@ -302,6 +302,21 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
     !session.isError &&
     conn === "open" &&
     canPresentPrivately(s, status, state?.mode);
+  const snapshotBlocked =
+    s.mode === "restricted"
+      ? "Restricted sessions are preparation-only."
+      : s.mode === "authorized_live" && !s.consent?.screen_snapshots
+        ? "Screenshots were not included in this session's consent."
+        : null;
+  const screenshotAllowed =
+    showPresenter &&
+    !session.isError &&
+    conn === "open" &&
+    snapshotBlocked === null &&
+    (status === "ready" ||
+      status === "running" ||
+      status === "paused" ||
+      status === "reconnecting");
 
   async function refreshPresenterApproval() {
     const current = await session.refetch({ cancelRefetch: false });
@@ -344,6 +359,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
             answersRedacted={answersRedacted}
             onAnswersRedacted={changeAnswersRedaction}
             refreshApproval={refreshPresenterApproval}
+            screenshotAllowed={screenshotAllowed}
           />
         ) : null}
         <CaptureIndicator
@@ -450,13 +466,8 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
         sessionId={sessionId}
         disabled={conn !== "open" || status === "ended"}
         providerMode={providerMode}
-        snapshotBlocked={
-          s.mode === "restricted"
-            ? "Restricted sessions are preparation-only."
-            : s.mode === "authorized_live" && !s.consent?.screen_snapshots
-              ? "Screenshots were not included in this session's consent."
-              : null
-        }
+        snapshotBlocked={snapshotBlocked}
+        presenterScreenshotAllowed={screenshotAllowed}
       />
 
       <footer className="flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-1.5 text-xs text-muted">

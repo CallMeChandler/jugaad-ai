@@ -1,5 +1,6 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { SnapshotOut } from "@jugaad/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const submitSnapshot = vi.fn();
@@ -28,13 +29,27 @@ vi.mock("../../lib/platform", () => ({
 }));
 
 const ask = vi.fn(() => true);
+const screenshotListener =
+  vi.fn<(receive: (event: { session_id: string }) => void) => Promise<() => void>>();
+let requestScreenshot: (event: { session_id: string }) => void;
+let conn = "open";
+let currentSession = "s1";
 vi.mock("../../store/session", () => ({
-  useSession: (sel: (s: unknown) => unknown) => sel({ ask, lastCommandError: null }),
+  useSession: Object.assign(
+    (sel: (s: unknown) => unknown) => sel({ ask, lastCommandError: null }),
+    {
+      getState: () => ({ conn, view: { sessionId: currentSession, state: { status: "running" } } }),
+    },
+  ),
+}));
+vi.mock("../../lib/presenter", () => ({
+  onPresenterScreenshotRequested: (receive: (event: { session_id: string }) => void) =>
+    screenshotListener(receive),
 }));
 
 import { Composer } from "./Composer";
 
-const SNAP = {
+const SNAP: SnapshotOut = {
   id: "2f1e0d9c-8b7a-4695-a483-72615f4e3d2c",
   mime: "image/png",
   width: 640,
@@ -51,10 +66,16 @@ function png(): File {
 
 beforeEach(() => {
   tauri = false;
+  conn = "open";
+  currentSession = "s1";
+  screenshotListener.mockReset().mockImplementation(async (receive) => {
+    requestScreenshot = receive;
+    return vi.fn<() => void>();
+  });
   submitSnapshot.mockReset().mockResolvedValue(SNAP);
   deleteSnapshot.mockReset().mockResolvedValue(undefined);
   takeScreenshot.mockReset();
-  ask.mockClear();
+  ask.mockReset().mockReturnValue(true);
   sessionStorage.clear();
   URL.createObjectURL = vi.fn(() => "blob:preview");
   URL.revokeObjectURL = vi.fn();
@@ -66,6 +87,15 @@ async function openPicker(options: Parameters<typeof userEvent.setup>[0] = {}) {
   render(<Composer sessionId="s1" disabled={false} />);
   await user.click(screen.getByRole("button", { name: /Screenshot/ }));
   return user;
+}
+
+async function openFromPresenter() {
+  tauri = true;
+  const user = userEvent.setup();
+  const result = render(<Composer sessionId="s1" disabled={false} presenterScreenshotAllowed />);
+  await waitFor(() => expect(screenshotListener).toHaveBeenCalledOnce());
+  act(() => requestScreenshot({ session_id: "s1" }));
+  return { user, ...result };
 }
 
 describe("Composer screenshots", () => {
@@ -198,5 +228,122 @@ describe("Composer submit", () => {
     await user.click(await screen.findByRole("button", { name: "Attach to next question" }));
     await waitFor(() => expect(screen.getByText("Snapshots are limited to 8 MB.")).toBeVisible());
     expect(screen.queryByText(/Screenshot attached/)).not.toBeInTheDocument();
+  });
+});
+
+describe("Presenter screenshot questions", () => {
+  it("opens a chooser without capturing and asks with the previewed image while preserving the draft", async () => {
+    sessionStorage.setItem("jugaad.draft.s1", "Keep this draft");
+    const { user } = await openFromPresenter();
+    expect(screen.getByRole("dialog", { name: "Screenshot for Presenter" })).toBeVisible();
+    expect(takeScreenshot).not.toHaveBeenCalled();
+    expect(submitSnapshot).not.toHaveBeenCalled();
+    await user.upload(screen.getByLabelText("Image file"), png());
+    expect(screen.getByRole("img", { name: "Screenshot preview" })).toBeVisible();
+    act(() => requestScreenshot({ session_id: "s1" }));
+    expect(screen.getByRole("img", { name: "Screenshot preview" })).toBeVisible();
+    expect(submitSnapshot).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Ask about screenshot" }));
+    await waitFor(() =>
+      expect(ask).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining("Analyze the screenshot"),
+        null,
+        undefined,
+        SNAP.id,
+      ),
+    );
+    expect(submitSnapshot).toHaveBeenCalledTimes(1);
+    expect(deleteSnapshot).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Type a question")).toHaveValue("Keep this draft");
+  });
+
+  it("leaves an already-open ordinary preview in place", async () => {
+    tauri = true;
+    const user = userEvent.setup();
+    render(<Composer sessionId="s1" disabled={false} presenterScreenshotAllowed />);
+    await user.click(screen.getByRole("button", { name: "Screenshot" }));
+    await user.upload(screen.getByLabelText("Image file"), png());
+    act(() => requestScreenshot({ session_id: "s1" }));
+    expect(screen.getByRole("img", { name: "Screenshot preview" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Attach to next question" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Ask about screenshot" })).toBeNull();
+    expect(submitSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("ignores a stale session and explains the current session's snapshot denial", async () => {
+    tauri = true;
+    render(
+      <Composer
+        sessionId="s1"
+        disabled={false}
+        snapshotBlocked="Screenshot consent is required."
+      />,
+    );
+    await waitFor(() => expect(screenshotListener).toHaveBeenCalledOnce());
+    act(() => requestScreenshot({ session_id: "old-session" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    act(() => requestScreenshot({ session_id: "s1" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Screenshot consent is required.");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(takeScreenshot).not.toHaveBeenCalled();
+    expect(submitSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("keeps the preview and removes the upload when the selected question cannot be sent", async () => {
+    ask.mockReturnValueOnce(false);
+    const { user } = await openFromPresenter();
+    await user.upload(screen.getByLabelText("Image file"), png());
+    await user.type(
+      screen.getByLabelText("Question about this screenshot (optional)"),
+      "Explain these bars",
+    );
+    await user.click(screen.getByRole("button", { name: "Ask about screenshot" }));
+    expect(await screen.findByText(/Could not send the screenshot question/)).toBeVisible();
+    expect(ask).toHaveBeenCalledExactlyOnceWith("Explain these bars", null, undefined, SNAP.id);
+    expect(deleteSnapshot).toHaveBeenCalledExactlyOnceWith("s1", SNAP.id);
+    expect(screen.getByRole("img", { name: "Screenshot preview" })).toBeVisible();
+  });
+
+  it("cleans up an upload that finishes after cancelling the preview", async () => {
+    let finishUpload!: (result: SnapshotOut) => void;
+    submitSnapshot.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishUpload = resolve;
+        }),
+    );
+    const { user } = await openFromPresenter();
+    await user.upload(screen.getByLabelText("Image file"), png());
+    await user.click(screen.getByRole("button", { name: "Ask about screenshot" }));
+    await user.click(screen.getByRole("button", { name: "Close dialog" }));
+    await act(async () => finishUpload(SNAP));
+    expect(deleteSnapshot).toHaveBeenCalledExactlyOnceWith("s1", SNAP.id);
+    expect(ask).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not send an in-flight upload if permission was lost before it completed", async () => {
+    let finishUpload!: (result: SnapshotOut) => void;
+    submitSnapshot.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishUpload = resolve;
+        }),
+    );
+    const { user, rerender } = await openFromPresenter();
+    await user.upload(screen.getByLabelText("Image file"), png());
+    await user.click(screen.getByRole("button", { name: "Ask about screenshot" }));
+    rerender(<Composer sessionId="s1" disabled={false} />);
+    expect(
+      screen.getByText("Screenshot questions are unavailable for this session."),
+    ).toBeVisible();
+    rerender(<Composer sessionId="s1" disabled={false} presenterScreenshotAllowed />);
+    await act(async () => finishUpload(SNAP));
+    expect(deleteSnapshot).toHaveBeenCalledExactlyOnceWith("s1", SNAP.id);
+    expect(ask).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ask about screenshot" })).toBeEnabled();
   });
 });
