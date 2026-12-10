@@ -88,6 +88,37 @@ test("authorized live requires both attestations before creation", async ({ page
   await expect(page.getByRole("button", { name: "Screenshot" })).toBeDisabled();
 });
 
+test("one checkbox confirms all required statements but not optional ones", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Set up" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  const dialog = page.getByRole("dialog", { name: "Confirm permission and consent" });
+  const confirm = dialog.getByRole("button", { name: "Confirm and create" });
+  const all = dialog.getByRole("checkbox", { name: /confirm all of the required statements/ });
+  const organizer = dialog.getByLabel(/explicitly permitted AI assistance/);
+  const participants = dialog.getByLabel(/consent to audio capture/);
+  const privacy = dialog.getByRole("checkbox", { name: /omit.*Presenter|Presenter.*omission/i });
+
+  await expect(all).not.toBeChecked();
+  await all.check();
+  await expect(organizer).toBeChecked();
+  await expect(participants).toBeChecked();
+  await expect(privacy).not.toBeChecked();
+  await expect(confirm).toBeEnabled();
+
+  await participants.uncheck();
+  await expect(all).not.toBeChecked();
+  expect(await all.evaluate((el: HTMLInputElement) => el.indeterminate)).toBe(true);
+  await expect(confirm).toBeDisabled();
+
+  await all.click();
+  await expect(participants).toBeChecked();
+  await all.uncheck();
+  await expect(organizer).not.toBeChecked();
+  await expect(participants).not.toBeChecked();
+  await expect(confirm).toBeDisabled();
+});
+
 // 64x48 solid PNG (synthetic; no real screen content).
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAAU0lEQVR4nO3PQQ3AIADAQOCJYiQiayJ4XJb0FLRznzv+bOmAVw1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgfktkBqnGEHR4AAAAASUVORK5CYII=",

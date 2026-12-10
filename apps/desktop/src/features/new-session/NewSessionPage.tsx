@@ -132,6 +132,24 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
     } else create.mutate();
   };
 
+  // Required statements shown in the consent dialog. The optional Presenter item is not included.
+  const requiredConsents = [
+    ...(mode === "authorized_live"
+      ? [
+          { checked: organizerOk, set: setOrganizerOk },
+          { checked: participantsOk, set: setParticipantsOk },
+        ]
+      : []),
+    ...(sources.includes("mic") ? [{ checked: micOk, set: setMicOk }] : []),
+    ...(sources.includes("system") ? [{ checked: systemOk, set: setSystemOk }] : []),
+    ...(mode === "authorized_live" && useSnapshots
+      ? [{ checked: snapshotsOk, set: setSnapshotsOk }]
+      : []),
+  ];
+  const confirmedCount = requiredConsents.filter((c) => c.checked).length;
+  const allConfirmed = confirmedCount === requiredConsents.length;
+  const setAllRequired = (value: boolean) => requiredConsents.forEach((c) => c.set(value));
+
   const consentValid =
     mode === "authorized_live"
       ? organizerOk &&
@@ -409,6 +427,20 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
         }
       >
         <div className="space-y-4">
+          {requiredConsents.length > 1 ? (
+            <div className="rounded-lg border border-line p-3">
+              <Checkbox
+                checked={allConfirmed}
+                indeterminate={confirmedCount > 0 && !allConfirmed}
+                onChange={setAllRequired}
+              >
+                <span className="font-medium">I confirm all of the required statements below.</span>{" "}
+                <span className="text-muted">
+                  Read each one first. Optional items stay separate.
+                </span>
+              </Checkbox>
+            </div>
+          ) : null}
           {mode === "authorized_live" ? (
             <>
               <Checkbox checked={organizerOk} onChange={setOrganizerOk}>

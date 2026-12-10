@@ -96,11 +96,14 @@ export function Checkbox({
   onChange,
   children,
   disabled = false,
+  indeterminate = false,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   children: ReactNode;
   disabled?: boolean;
+  /** Mixed state for a checkbox that controls a group ("some but not all"). */
+  indeterminate?: boolean;
 }) {
   const id = useId();
   return (
@@ -109,6 +112,9 @@ export function Checkbox({
         id={id}
         type="checkbox"
         checked={checked}
+        ref={(el) => {
+          if (el) el.indeterminate = indeterminate;
+        }}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
         className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--j-accent)] disabled:opacity-50"
