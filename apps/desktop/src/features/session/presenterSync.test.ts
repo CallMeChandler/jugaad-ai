@@ -1,6 +1,12 @@
-import type { QuestionDetected, SessionState } from "@jugaad/contracts";
+import type { QuestionDetected, SessionState, TranscriptSegment } from "@jugaad/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as PresenterModule from "../../lib/presenter";
+import {
+  emptyPresenterFrame,
+  MAX_TRANSCRIPT_LINE_BYTES,
+  MAX_TRANSCRIPT_LINES,
+} from "../../lib/presenter";
 import { useSession } from "../../store/session";
 import { initialSessionView, type AnswerView } from "../../store/sessionReducer";
 import {
@@ -9,6 +15,7 @@ import {
   connectPresenter,
   readPresenterRedaction,
   savePresenterRedaction,
+  tailText,
   type PresenterState,
 } from "./presenterSync";
 
@@ -22,7 +29,8 @@ const bridge = vi.hoisted(() => ({
   listen: vi.fn<(receive: (event: { session_id: string }) => void) => Promise<() => void>>(),
 }));
 
-vi.mock("../../lib/presenter", () => ({
+vi.mock("../../lib/presenter", async (importOriginal) => ({
+  ...(await importOriginal<typeof PresenterModule>()),
   presenterOpen: bridge.open,
   presenterOpenPrivate: bridge.openPrivate,
   presenterVerifyPrivacy: bridge.verifyPrivacy,
@@ -216,6 +224,9 @@ describe("presenter synchronization", () => {
     await expect(connection.open()).resolves.toBe(true);
     expect(bridge.open).toHaveBeenCalledWith(SESSION, {
       question: QUESTION.text,
+      question_info: { origin: "manual", kind: "system_design", is_follow_up: false },
+      listening: null,
+      transcript: [],
       answer: {
         markdown: "Start",
         status: "streaming",
@@ -231,6 +242,9 @@ describe("presenter synchronization", () => {
     expect(bridge.update).toHaveBeenCalledTimes(1);
     expect(bridge.update).toHaveBeenLastCalledWith(SESSION, {
       question: QUESTION.text,
+      question_info: { origin: "manual", kind: "system_design", is_follow_up: false },
+      listening: null,
+      transcript: [],
       answer: {
         markdown: "Start here, then continue",
         status: "streaming",
@@ -242,7 +256,7 @@ describe("presenter synchronization", () => {
 
     setSelected("Unrelated", QUESTION, "another-session");
     await vi.advanceTimersByTimeAsync(80);
-    expect(bridge.update).toHaveBeenLastCalledWith(SESSION, { question: null, answer: null });
+    expect(bridge.update).toHaveBeenLastCalledWith(SESSION, emptyPresenterFrame());
   });
 
   it("sends the failure reason, not partial text, for a failed answer", async () => {
@@ -269,6 +283,9 @@ describe("presenter synchronization", () => {
     await connection.open();
     expect(bridge.open).toHaveBeenCalledWith(SESSION, {
       question: QUESTION.text,
+      question_info: { origin: "manual", kind: "system_design", is_follow_up: false },
+      listening: null,
+      transcript: [],
       answer: {
         markdown: "",
         status: "failed",
@@ -286,6 +303,89 @@ describe("presenter synchronization", () => {
       SESSION,
       expect.objectContaining({ question: `a${"🧪".repeat(1023)}` }),
     );
+  });
+
+  it("sends listening state and the newest transcript lines, without echoes", async () => {
+    const seg = (n: number, extra: Partial<TranscriptSegment> = {}): TranscriptSegment => ({
+      segment_id: `seg-${n}`,
+      source: "system",
+      speaker_label: "unknown",
+      start_ms: n * 1000,
+      end_ms: n * 1000 + 900,
+      revision: 1,
+      text: `line ${n}`,
+      edited: false,
+      echo_of: null,
+      ...extra,
+    });
+    const finals = Array.from({ length: 10 }, (_, n) => seg(n));
+    const echo = seg(10, { source: "mic", echo_of: "seg-9", text: "line 9" });
+    const blank = seg(11, { text: "   " });
+    const partial = seg(12, { source: "mic", speaker_label: "candidate", text: "so I would" });
+    const segments = [...finals, echo, blank];
+    const view = initialSessionView(SESSION);
+    useSession.setState({
+      conn: "open",
+      view: {
+        ...view,
+        state: {
+          ...LIVE,
+          mode: "practice",
+          capture_active: true,
+          active_sources: ["system", "mic"],
+          auto_suggest: true,
+        },
+        segments: Object.fromEntries(segments.map((s) => [s.segment_id, s])),
+        segmentOrder: segments.map((s) => s.segment_id),
+        partials: { [partial.segment_id]: partial },
+      },
+    });
+
+    await connection.open();
+    const sent = bridge.open.mock.calls[0]?.[1];
+    expect(sent).toMatchObject({
+      question: null,
+      question_info: null,
+      answer: null,
+      listening: { capture_active: true, sources: ["system", "mic"], auto_suggest: true },
+    });
+    expect(sent?.transcript).toEqual([
+      ...[3, 4, 5, 6, 7, 8, 9].map((n) => ({
+        source: "system",
+        speaker: "unknown",
+        text: `line ${n}`,
+        partial: false,
+      })),
+      { source: "mic", speaker: "candidate", text: "so I would", partial: true },
+    ]);
+    expect(sent?.transcript).toHaveLength(MAX_TRANSCRIPT_LINES);
+
+    // A growing partial line pushes a fresh frame.
+    const current = useSession.getState().view;
+    if (!current) throw new Error("view not set");
+    useSession.setState({
+      view: {
+        ...current,
+        partials: { [partial.segment_id]: { ...partial, text: "so I would shard it" } },
+      },
+    });
+    await vi.advanceTimersByTimeAsync(80);
+    expect(bridge.update.mock.calls.at(-1)?.[1].transcript.at(-1)).toEqual({
+      source: "mic",
+      speaker: "candidate",
+      text: "so I would shard it",
+      partial: true,
+    });
+  });
+
+  it("keeps the newest words of a long transcript line within the byte limit", () => {
+    const long = `${"🧪".repeat(400)}end`;
+    const bounded = tailText(long, MAX_TRANSCRIPT_LINE_BYTES);
+    expect(new TextEncoder().encode(bounded).length).toBeLessThanOrEqual(MAX_TRANSCRIPT_LINE_BYTES);
+    expect(bounded.startsWith("…🧪")).toBe(true);
+    expect(bounded.endsWith("end")).toBe(true);
+    expect(bounded).not.toContain("\uFFFD");
+    expect(tailText("short", MAX_TRANSCRIPT_LINE_BYTES)).toBe("short");
   });
 
   it("closes the native window after disposal during an in-flight open", async () => {

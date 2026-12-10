@@ -63,6 +63,77 @@ describe("Presenter window", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("shows capture state, how the question was found and the live transcript", async () => {
+    render(<PresenterWindow />);
+    expect(await screen.findByText("Waiting for a question")).toBeVisible();
+
+    const listening = {
+      capture_active: true,
+      sources: ["system", "mic"],
+      auto_suggest: true,
+    } as const;
+    act(() =>
+      emit({
+        revision: 1,
+        frame: {
+          question: null,
+          answer: null,
+          listening: { ...listening, sources: [...listening.sources] },
+          transcript: [
+            { source: "system", speaker: "unknown", text: "How would you", partial: true },
+          ],
+        },
+      }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Capturing: System audio, Microphone");
+    expect(screen.getByText(/detected in the interview audio/)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Live transcript" })).toBeVisible();
+    expect(screen.getByText("Other participants")).toBeVisible();
+    expect(screen.getByText("How would you")).toBeVisible();
+    expect(screen.getByText("(still transcribing)", { exact: false })).toBeInTheDocument();
+
+    act(() =>
+      emit({
+        revision: 2,
+        frame: {
+          question: "How would you shard a cache?",
+          question_info: { origin: "detected", kind: "system_design", is_follow_up: true },
+          answer: completedAnswer,
+          listening: { ...listening, sources: [...listening.sources] },
+          transcript: [
+            {
+              source: "system",
+              speaker: "unknown",
+              text: "How would you shard a cache?",
+              partial: false,
+            },
+          ],
+        },
+      }),
+    );
+    expect(screen.getByRole("heading", { name: "Current question" })).toBeVisible();
+    expect(screen.getByText("Detected automatically")).toBeVisible();
+    expect(screen.getByText("System design")).toBeVisible();
+    expect(screen.getByText("Follow-up")).toBeVisible();
+    expect(screen.getByText("bounded backoff")).toBeVisible();
+    expect(screen.queryByText("(still transcribing)", { exact: false })).toBeNull();
+
+    act(() =>
+      emit({
+        revision: 3,
+        frame: {
+          question: null,
+          answer: null,
+          listening: { capture_active: false, sources: [], auto_suggest: false },
+          transcript: [],
+        },
+      }),
+    );
+    expect(screen.getByText("Capture off")).toBeVisible();
+    expect(screen.getByText(/Automatic suggestions are off/)).toBeVisible();
+    expect(screen.getByText("No speech transcribed yet.")).toBeVisible();
+  });
+
   it("renders a standalone privacy test marker and clears a previous answer on retest", async () => {
     const preview: PresenterSnapshot = {
       revision: 1,
@@ -75,7 +146,7 @@ describe("Presenter window", () => {
     expect(screen.getByText(/If you see this card on your phone/)).toHaveTextContent(
       "Keep answers redacted.",
     );
-    expect(screen.queryByRole("heading", { name: "Selected question" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Current question" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Answer" })).toBeNull();
     expect(screen.queryByText("Waiting for an answer.")).toBeNull();
 

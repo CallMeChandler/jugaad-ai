@@ -22,6 +22,8 @@ const MAX_QUESTION_BYTES: usize = 4 * 1024;
 const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
 const MAX_MODEL_LABEL_BYTES: usize = 256;
 const MAX_ERROR_BYTES: usize = 1024;
+const MAX_TRANSCRIPT_LINES: usize = 8;
+const MAX_TRANSCRIPT_LINE_BYTES: usize = 1024;
 const MAX_SESSION_ID_BYTES: usize = 128;
 const MAX_REVISION: u64 = (1 << 53) - 1;
 
@@ -29,16 +31,84 @@ const MAX_REVISION: u64 = (1 << 53) - 1;
 #[serde(deny_unknown_fields)]
 pub(crate) struct PresenterFrame {
     question: Option<String>,
+    /// How the displayed question was found (automatic detection or typed).
+    #[serde(default)]
+    question_info: Option<QuestionInfo>,
     answer: Option<PresenterAnswer>,
+    /// Capture state mirrored from the session; capture itself stays in the main window.
+    #[serde(default)]
+    listening: Option<Listening>,
+    /// The most recent transcript lines, oldest first.
+    #[serde(default)]
+    transcript: Vec<TranscriptLine>,
 }
 
 impl PresenterFrame {
     fn privacy_preview() -> Self {
         Self {
             question: Some(PRIVACY_PREVIEW.into()),
-            answer: None,
+            ..Self::default()
         }
     }
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct QuestionInfo {
+    origin: QuestionOrigin,
+    kind: QuestionKind,
+    is_follow_up: bool,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum QuestionOrigin {
+    Detected,
+    Manual,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum QuestionKind {
+    Behavioral,
+    Technical,
+    Coding,
+    SystemDesign,
+    Personal,
+    Other,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum AudioSource {
+    Mic,
+    System,
+    Simulated,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum SpeakerLabel {
+    Interviewer,
+    Candidate,
+    Unknown,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Listening {
+    capture_active: bool,
+    sources: Vec<AudioSource>,
+    auto_suggest: bool,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct TranscriptLine {
+    source: AudioSource,
+    speaker: SpeakerLabel,
+    text: String,
+    partial: bool,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -381,6 +451,15 @@ fn validate_frame(frame: &PresenterFrame) -> NativeResult<()> {
                     .as_ref()
                     .is_some_and(|e| e.len() > MAX_ERROR_BYTES)
         })
+        || frame
+            .listening
+            .as_ref()
+            .is_some_and(|listening| listening.sources.len() > 3)
+        || frame.transcript.len() > MAX_TRANSCRIPT_LINES
+        || frame
+            .transcript
+            .iter()
+            .any(|line| line.text.len() > MAX_TRANSCRIPT_LINE_BYTES)
     {
         return Err(NativeError::InvalidArgument(
             "Presentation content is too large".into(),
@@ -684,7 +763,7 @@ mod tests {
     fn frame(question: &str) -> PresenterFrame {
         PresenterFrame {
             question: Some(question.into()),
-            answer: None,
+            ..PresenterFrame::default()
         }
     }
 
@@ -761,13 +840,18 @@ mod tests {
     fn ipc_payload_has_only_presenter_fields_and_valid_status() {
         let source = json!({
             "question": "A question",
+            "question_info": { "origin": "detected", "kind": "system_design", "is_follow_up": true },
             "answer": {
                 "markdown": "An answer",
                 "status": "completed",
                 "model_label": "Example model",
                 "is_mock": true,
                 "error": null
-            }
+            },
+            "listening": { "capture_active": true, "sources": ["system", "mic"], "auto_suggest": true },
+            "transcript": [
+                { "source": "system", "speaker": "unknown", "text": "Tell me about", "partial": true }
+            ]
         });
         let frame: PresenterFrame = serde_json::from_value(source.clone()).unwrap();
         let wire = serde_json::to_value(PresenterSnapshot {
@@ -780,8 +864,28 @@ mod tests {
             wire,
             json!({ "revision": 7, "frame": source, "privacy_preview": false })
         );
+        // Older frames without the optional fields still parse.
         assert!(serde_json::from_value::<PresenterFrame>(json!({
-            "question": null, "answer": null, "transcript": "Not part of a presentation"
+            "question": null, "answer": null
+        }))
+        .is_ok());
+        assert!(serde_json::from_value::<PresenterFrame>(json!({
+            "question": null, "answer": null, "notes": "Not part of a presentation"
+        }))
+        .is_err());
+        assert!(serde_json::from_value::<PresenterFrame>(json!({
+            "question": null, "answer": null,
+            "transcript": [{ "source": "screen", "speaker": "unknown", "text": "x", "partial": false }]
+        }))
+        .is_err());
+        assert!(serde_json::from_value::<PresenterFrame>(json!({
+            "question": null, "answer": null,
+            "transcript": [{ "source": "mic", "speaker": "candidate", "text": "x", "partial": false, "segment_id": "1" }]
+        }))
+        .is_err());
+        assert!(serde_json::from_value::<PresenterFrame>(json!({
+            "question": "Q", "answer": null,
+            "question_info": { "origin": "guessed", "kind": "other", "is_follow_up": false }
         }))
         .is_err());
         assert!(serde_json::from_value::<PresenterFrame>(json!({
@@ -915,6 +1019,32 @@ mod tests {
         assert!(validate_frame(&large).is_err());
         large.answer.as_mut().unwrap().error = Some("Provider timed out".into());
         assert!(validate_frame(&large).is_ok());
+
+        let line = |text: String| TranscriptLine {
+            source: AudioSource::System,
+            speaker: SpeakerLabel::Unknown,
+            text,
+            partial: false,
+        };
+        let mut transcript = PresenterFrame {
+            transcript: (0..MAX_TRANSCRIPT_LINES)
+                .map(|_| line("é".repeat(MAX_TRANSCRIPT_LINE_BYTES / 2)))
+                .collect(),
+            ..PresenterFrame::default()
+        };
+        assert!(validate_frame(&transcript).is_ok());
+        transcript.transcript.push(line("one too many".into()));
+        assert!(validate_frame(&transcript).is_err());
+        transcript.transcript.truncate(1);
+        transcript.transcript[0].text = "a".repeat(MAX_TRANSCRIPT_LINE_BYTES + 1);
+        assert!(validate_frame(&transcript).is_err());
+        transcript.transcript.clear();
+        transcript.listening = Some(Listening {
+            capture_active: true,
+            sources: vec![AudioSource::Mic; 4],
+            auto_suggest: true,
+        });
+        assert!(validate_frame(&transcript).is_err());
     }
 
     #[test]

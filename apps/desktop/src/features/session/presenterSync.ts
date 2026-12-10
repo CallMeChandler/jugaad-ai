@@ -1,6 +1,9 @@
 import type { SessionMode, SessionOut, SessionStatus } from "@jugaad/contracts";
 
 import {
+  emptyPresenterFrame,
+  MAX_TRANSCRIPT_LINE_BYTES,
+  MAX_TRANSCRIPT_LINES,
   onPresenterClosed,
   presenterClose,
   presenterOpen,
@@ -10,10 +13,11 @@ import {
   presenterVerifyPrivacy,
   type PresenterFrame,
   type PresenterPrivacyCapability,
+  type PresenterTranscriptLine,
 } from "../../lib/presenter";
 import { describeNativeError } from "../../lib/native";
 import { useSession } from "../../store/session";
-import { currentAnswerFor } from "../../store/sessionReducer";
+import { currentAnswerFor, type SessionView } from "../../store/sessionReducer";
 
 type Phase =
   | "connecting"
@@ -65,6 +69,41 @@ function boundedText(text: string, maxBytes: number): string {
   return decoder.decode(buffer.subarray(0, written));
 }
 
+const ELLIPSIS = "…"; // 3 bytes in UTF-8
+
+/** Keeps the end of a long line (the newest words), within `maxBytes` UTF-8 bytes. */
+export function tailText(text: string, maxBytes: number): string {
+  const bytes = encoder.encode(text);
+  if (bytes.length <= maxBytes) return text;
+  let start = bytes.length - (maxBytes - 3);
+  // Skip UTF-8 continuation bytes so the cut lands on a character boundary.
+  while (start < bytes.length && ((bytes[start] ?? 0) & 0xc0) === 0x80) start += 1;
+  return ELLIPSIS + decoder.decode(bytes.subarray(start));
+}
+
+/** The newest transcript lines (finals, then in-progress partials), echoes excluded. */
+export function recentTranscript(view: SessionView): PresenterTranscriptLine[] {
+  const finals: SessionView["segments"][string][] = [];
+  for (let i = view.segmentOrder.length - 1; i >= 0 && finals.length < MAX_TRANSCRIPT_LINES; i--) {
+    const id = view.segmentOrder[i];
+    const seg = id ? view.segments[id] : undefined;
+    if (seg && seg.echo_of == null && seg.text.trim()) finals.push(seg);
+  }
+  finals.reverse();
+  const partials = Object.values(view.partials)
+    .filter((seg) => seg.echo_of == null && seg.text.trim())
+    .sort((a, b) => a.start_ms - b.start_ms);
+  const line = (seg: (typeof finals)[number], partial: boolean): PresenterTranscriptLine => ({
+    source: seg.source,
+    speaker: seg.speaker_label,
+    text: tailText(seg.text, MAX_TRANSCRIPT_LINE_BYTES),
+    partial,
+  });
+  return [...finals.map((s) => line(s, false)), ...partials.map((s) => line(s, true))].slice(
+    -MAX_TRANSCRIPT_LINES,
+  );
+}
+
 export function canPresentSession(
   session: Pick<SessionOut, "mode" | "status" | "flow" | "consent">,
   status: SessionStatus,
@@ -90,20 +129,31 @@ export function canPresentPrivately(
   );
 }
 
-function frameFor(sessionId: string): PresenterFrame {
+export function frameFor(sessionId: string): PresenterFrame {
   const { view } = useSession.getState();
   if (
     view?.sessionId !== sessionId ||
-    !view.activeQuestionId ||
     view.state?.status === "ended" ||
     view.state?.status === "failed"
   ) {
-    return { question: null, answer: null };
+    return emptyPresenterFrame();
   }
-  const question = view.questions[view.activeQuestionId];
+  const state = view.state;
+  const question = view.activeQuestionId ? view.questions[view.activeQuestionId] : undefined;
   const answer = question ? currentAnswerFor(view, question.question_id) : null;
   return {
     question: question ? boundedText(question.text, 4096) : null,
+    question_info: question
+      ? { origin: question.origin, kind: question.kind, is_follow_up: question.is_follow_up }
+      : null,
+    listening: state
+      ? {
+          capture_active: state.capture_active,
+          sources: [...new Set(state.active_sources)].slice(0, 3),
+          auto_suggest: state.auto_suggest,
+        }
+      : null,
+    transcript: recentTranscript(view),
     answer: answer
       ? {
           markdown: answer.status === "failed" ? "" : boundedText(answer.text, 262_144),
@@ -120,14 +170,8 @@ function frameFor(sessionId: string): PresenterFrame {
 }
 
 function sameFrame(a: PresenterFrame, b: PresenterFrame): boolean {
-  return (
-    a.question === b.question &&
-    a.answer?.markdown === b.answer?.markdown &&
-    a.answer?.status === b.answer?.status &&
-    a.answer?.model_label === b.answer?.model_label &&
-    a.answer?.is_mock === b.answer?.is_mock &&
-    a.answer?.error === b.answer?.error
-  );
+  // Frames come from frameFor with a fixed key order, so serialized equality is exact.
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 // A previous session's cleanup must finish before a new controller opens the same native window.
@@ -157,7 +201,7 @@ export function connectPresenter(
   let sending = false;
   let dirty = false;
   let verifyWindow = false;
-  let lastFrame: PresenterFrame = { question: null, answer: null };
+  let lastFrame: PresenterFrame = emptyPresenterFrame();
   const isPhase = (expected: Phase) => phase === expected;
 
   const show = (next: Phase, error: string | null = null) => {
@@ -183,7 +227,7 @@ export function connectPresenter(
     timer = undefined;
     dirty = false;
     verifyWindow = false;
-    lastFrame = { question: null, answer: null };
+    lastFrame = emptyPresenterFrame();
   }
 
   async function close(message: string | null = null): Promise<boolean> {
@@ -282,7 +326,10 @@ export function connectPresenter(
       if (
         view?.activeQuestionId !== previous.view?.activeQuestionId ||
         view?.questions !== previous.view?.questions ||
-        view?.answers !== previous.view?.answers
+        view?.answers !== previous.view?.answers ||
+        view?.segments !== previous.view?.segments ||
+        view?.partials !== previous.view?.partials ||
+        view?.state !== previous.view?.state
       ) {
         queueUpdate();
       }

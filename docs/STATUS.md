@@ -353,6 +353,12 @@ Not changed: screen-share visibility. Requests to exclude the window from captur
 - Desktop production build, typecheck, lint, 113 desktop unit tests, 10 desktop browser tests, three Rust tray tests, Rust formatting and strict Clippy passed. Windows and macOS runtime tray behavior remains unverified.
 - The in-app KDE window-rule guide now includes the optional exact-title **Skip switcher** rule for Private Presenter. Isolated KWin 6.8.3 reported `skipSwitcher=true` and `skipTaskbar=false` for the matching private window. Ordinary Presenter and the main window had both flags off. All 15 focused Presenter control tests, desktop lint and the production frontend build passed. [KDE setup](adr/0031-presenter-view.md#keep-private-presenter-visible-while-switching-apps)
 
+## Presenter transcript and detection status (2026-12-10)
+
+- Presenter frames now carry how the current question was found (automatically detected or typed, kind, follow-up), a mirror of the session's capture state (capturing or off, sources, whether automatic suggestions are on) and the newest eight transcript lines with in-progress partials last. Echo lines and blank lines are excluded, and long lines keep their newest words within 1 KiB. Rust validates the new fields with closed enums and bounds, and older frames without them still parse. Capture stays in the main window. Presenter shows its state and has no capture or session controls. [ADR 0031](adr/0031-presenter-view.md#design)
+- Question detection itself was already automatic. The server's `question.detected` events become the active question and stream to Presenter, and the empty state no longer says to select a question.
+- Checks: desktop typecheck, lint, Prettier, 116 desktop unit tests, 10 desktop browser tests, Rust formatting, Clippy (all targets) and 45 Rust library tests plus 5 integration tests passed. A production build confirmed the Presenter bundle (5.6 KB plus shared UI) contains no WebSocket, API path, auth header or capture code. Untested: the new layout in a real Tauri window with live audio.
+
 ## Next task
 
 Not code on this host: the remaining release blockers need people and resources (`docs/RELEASE_READINESS.md`):

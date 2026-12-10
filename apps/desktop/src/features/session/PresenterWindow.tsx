@@ -10,6 +10,8 @@ import {
   type PresenterFrame,
   type PresenterSnapshot,
 } from "../../lib/presenter";
+import { cn } from "../../lib/utils";
+import { questionKindLabel, sourceLabel, speakerLabel } from "./labels";
 
 type Feed =
   | { state: "loading" | "error" | "privacy_preview" }
@@ -46,6 +48,70 @@ function PresenterAnswer({ answer }: { answer: NonNullable<PresenterFrame["answe
         <p className="text-sm text-muted">Waiting for answer text…</p>
       ) : null}
     </>
+  );
+}
+
+function ListeningStatus({ listening }: { listening: PresenterFrame["listening"] }) {
+  if (!listening) return null;
+  const sources = listening.sources.map(sourceLabel).join(", ");
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+      {listening.capture_active ? (
+        <Badge tone="danger">
+          <span className="mr-1 inline-block h-2 w-2 rounded-full bg-current" aria-hidden />
+          Capturing{sources ? `: ${sources}` : ""}
+        </Badge>
+      ) : (
+        <Badge tone="neutral">Capture off</Badge>
+      )}
+      <span className="text-muted">
+        {listening.auto_suggest
+          ? "Questions are detected from the audio automatically."
+          : "Automatic suggestions are off. Type questions in the session window."}
+      </span>
+    </div>
+  );
+}
+
+function QuestionInfo({ info }: { info: PresenterFrame["question_info"] }) {
+  if (!info) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge tone={info.origin === "detected" ? "accent" : "neutral"}>
+        {info.origin === "detected" ? "Detected automatically" : "Typed"}
+      </Badge>
+      <Badge tone="neutral">{questionKindLabel(info.kind)}</Badge>
+      {info.is_follow_up ? <Badge tone="info">Follow-up</Badge> : null}
+    </div>
+  );
+}
+
+function LiveTranscript({ lines }: { lines: NonNullable<PresenterFrame["transcript"]> }) {
+  return (
+    <Card className="space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
+      <h2 className="text-sm font-medium text-muted">Live transcript</h2>
+      {lines.length ? (
+        // Not a live region: partial lines change many times a second.
+        <ol aria-live="off" className="space-y-1.5 text-sm">
+          {lines.map((line, index) => (
+            <li key={index} className={cn(line.partial && "opacity-60")}>
+              <span
+                className={cn(
+                  "mr-2 text-xs font-medium",
+                  line.speaker === "candidate" ? "text-info" : "text-accent",
+                )}
+              >
+                {speakerLabel(line.speaker, line.source)}
+              </span>
+              <span>{line.text}</span>
+              {line.partial ? <span className="sr-only"> (still transcribing)</span> : null}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-muted">No speech transcribed yet.</p>
+      )}
+    </Card>
   );
 }
 
@@ -140,26 +206,37 @@ export function PresenterWindow() {
               Presenter. Keep answers redacted.
             </p>
           </Card>
-        ) : frame?.question ? (
-          <>
-            <Card className="space-y-1 p-4 [overflow-wrap:anywhere] sm:p-5">
-              <h2 className="text-sm font-medium text-muted">Selected question</h2>
-              <p className="whitespace-pre-wrap font-medium">{frame.question}</p>
-            </Card>
-            <Card className="space-y-3 p-4 [overflow-wrap:anywhere] sm:p-5">
-              <h2 className="font-semibold">Answer</h2>
-              {frame.answer ? (
-                <PresenterAnswer answer={frame.answer} />
-              ) : (
-                <p className="text-sm text-muted">Waiting for an answer.</p>
-              )}
-            </Card>
-          </>
         ) : (
-          <EmptyState
-            title="Waiting for a question"
-            body="Select a question in the session window. Its answer appears here when available."
-          />
+          <>
+            <ListeningStatus listening={frame?.listening ?? null} />
+            {frame?.question ? (
+              <>
+                <Card className="space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
+                  <h2 className="text-sm font-medium text-muted">Current question</h2>
+                  <QuestionInfo info={frame.question_info ?? null} />
+                  <p className="whitespace-pre-wrap font-medium">{frame.question}</p>
+                </Card>
+                <Card className="space-y-3 p-4 [overflow-wrap:anywhere] sm:p-5">
+                  <h2 className="font-semibold">Answer</h2>
+                  {frame.answer ? (
+                    <PresenterAnswer answer={frame.answer} />
+                  ) : (
+                    <p className="text-sm text-muted">Waiting for an answer.</p>
+                  )}
+                </Card>
+              </>
+            ) : (
+              <EmptyState
+                title="Waiting for a question"
+                body={
+                  frame?.listening?.auto_suggest === false
+                    ? "Type a question in the session window. Its answer appears here."
+                    : "Questions detected in the interview audio, or typed in the session window, appear here with their answers."
+                }
+              />
+            )}
+            {frame?.listening ? <LiveTranscript lines={frame.transcript ?? []} /> : null}
+          </>
         )}
       </div>
     </main>

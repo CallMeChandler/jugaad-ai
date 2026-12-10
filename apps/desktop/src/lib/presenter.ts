@@ -1,8 +1,34 @@
+import type { AudioSource, QuestionKind } from "@jugaad/contracts";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
+/** Limits enforced again in Rust (`presenter.rs`). */
+export const MAX_TRANSCRIPT_LINES = 8;
+export const MAX_TRANSCRIPT_LINE_BYTES = 1024;
+
+export interface PresenterTranscriptLine {
+  source: AudioSource;
+  speaker: "interviewer" | "candidate" | "unknown";
+  text: string;
+  /** Still being transcribed; the text can change. */
+  partial: boolean;
+}
+
 export interface PresenterFrame {
   question: string | null;
+  question_info?: {
+    origin: "detected" | "manual";
+    kind: QuestionKind;
+    is_follow_up: boolean;
+  } | null;
+  /** Capture state mirrored from the session window, which owns capture. */
+  listening?: {
+    capture_active: boolean;
+    sources: AudioSource[];
+    auto_suggest: boolean;
+  } | null;
+  /** Most recent transcript lines, oldest first. */
+  transcript?: PresenterTranscriptLine[];
   answer: {
     markdown: string;
     status: "streaming" | "completed" | "cancelled" | "failed";
@@ -12,6 +38,14 @@ export interface PresenterFrame {
     error: string | null;
   } | null;
 }
+
+export const emptyPresenterFrame = (): PresenterFrame => ({
+  question: null,
+  question_info: null,
+  answer: null,
+  listening: null,
+  transcript: [],
+});
 
 export interface PresenterSnapshot {
   revision: number;
@@ -50,7 +84,7 @@ export async function onPresenterUpdate(
           processedRevision = Math.max(processedRevision, snapshot.revision);
           receive(snapshot);
         } else {
-          receive({ revision: requested, frame: { question: null, answer: null } });
+          receive({ revision: requested, frame: emptyPresenterFrame() });
         }
       }
     } catch (error) {

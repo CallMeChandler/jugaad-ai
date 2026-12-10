@@ -1,4 +1,4 @@
-import type { AudioSource, SessionMode, SessionStatus } from "@jugaad/contracts";
+import type { AudioSource, QuestionKind, SessionMode, SessionStatus } from "@jugaad/contracts";
 
 export function modeLabel(mode: SessionMode): string {
   return {
@@ -28,6 +28,17 @@ export function statusTone(
 
 export function sourceLabel(source: AudioSource): string {
   return { mic: "Microphone", system: "System audio", simulated: "Simulated (mock)" }[source];
+}
+
+export function questionKindLabel(kind: QuestionKind): string {
+  return {
+    behavioral: "Behavioral",
+    technical: "Technical",
+    coding: "Coding",
+    system_design: "System design",
+    personal: "Personal",
+    other: "General",
+  }[kind];
 }
 
 export function speakerLabel(speaker: string, source: AudioSource): string {

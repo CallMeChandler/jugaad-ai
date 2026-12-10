@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  emptyPresenterFrame,
   onPresenterUpdate,
   presenterOpenPrivate,
   presenterPrivacyCapability,
@@ -74,7 +75,7 @@ describe("presenter snapshot channel", () => {
     await Promise.resolve();
     expect(receive).toHaveBeenCalledExactlyOnceWith({
       revision: 7,
-      frame: { question: null, answer: null },
+      frame: emptyPresenterFrame(),
     });
     unsubscribe();
   });
