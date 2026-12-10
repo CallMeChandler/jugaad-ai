@@ -14,12 +14,17 @@ let desktop: "kde" | "gnome" | "other" | null = null;
 let native = true;
 const capability = vi.fn<() => Promise<PresenterPrivacyCapability>>();
 const verify = vi.fn();
+const open = vi.fn();
 const openPrivate = vi.fn();
 const closePrivate = vi.fn();
 const close = vi.fn();
+const hideMainToTray = vi.fn();
 let report: (state: PresenterState) => void;
 let approve: () => boolean;
-vi.mock("../../lib/native", () => ({ isTauri: () => native }));
+vi.mock("../../lib/native", () => ({
+  isTauri: () => native,
+  native: { hideMainToTray: () => hideMainToTray() },
+}));
 vi.mock("../../lib/platform", () => ({ usePlatform: () => ({ data: { desktop } }) }));
 vi.mock("../../lib/presenter", () => ({ presenterPrivacyCapability: () => capability() }));
 vi.mock("./presenterSync", () => ({
@@ -32,7 +37,7 @@ vi.mock("./presenterSync", () => ({
     approve = approved;
     onState({ phase: "closed", error: null });
     return {
-      open: vi.fn(),
+      open,
       close,
       dispose: vi.fn(),
       verifyPrivacy: verify,
@@ -99,6 +104,11 @@ beforeEach(() => {
   });
   capability.mockReset().mockResolvedValue(MANUAL);
   verify.mockReset().mockResolvedValue(true);
+  open.mockReset().mockImplementation(async () => {
+    report({ phase: "open", error: null });
+    return true;
+  });
+  hideMainToTray.mockReset().mockResolvedValue({ status: "hidden" });
   openPrivate.mockReset().mockImplementation(() => {
     report({ phase: "awaiting_verification", error: null, privacy: MANUAL });
   });
@@ -216,6 +226,29 @@ describe("PresenterControl instructions", () => {
     expect(screen.getByText("Real coaching answer in main window")).toBeInTheDocument();
   });
 
+  it("minimizes to the tray only after ordinary Presenter opens successfully", async () => {
+    const { user } = await openDialog();
+    const button = screen.getByRole("button", { name: "Open ordinary Presenter" });
+    open.mockResolvedValueOnce(false);
+    await user.click(button);
+    expect(hideMainToTray).not.toHaveBeenCalled();
+    await user.click(button);
+    await waitFor(() => expect(hideMainToTray).toHaveBeenCalledTimes(1));
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("keeps Presenter open and explains when the system tray is unavailable", async () => {
+    hideMainToTray.mockResolvedValue({
+      status: "unavailable",
+      reason: "No system tray available.",
+    });
+    const { user } = await openDialog();
+    await user.click(screen.getByRole("button", { name: "Open ordinary Presenter" }));
+    expect(await screen.findByText("No system tray available.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Presenter view open" })).toBeVisible();
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it("manually redacts and restores in the browser preview without native commands", async () => {
     native = false;
     const { user } = await openDialog();
@@ -240,9 +273,11 @@ describe("PresenterControl instructions", () => {
     const show = screen.getByRole("button", { name: "Confirm preview and show answers" });
     expect(show).toBeDisabled();
     expect(verify).not.toHaveBeenCalled();
+    expect(hideMainToTray).not.toHaveBeenCalled();
     await user.click(screen.getByRole("checkbox", { name: /^The organizer still approves/ }));
     await user.click(show);
     await waitFor(() => expect(verify).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(hideMainToTray).toHaveBeenCalledTimes(1));
     expect(refreshApproval).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
     await waitFor(() =>
@@ -284,6 +319,7 @@ describe("PresenterControl instructions", () => {
     expect(close).not.toHaveBeenCalled();
     expect(refreshApproval).not.toHaveBeenCalled();
     expect(verify).not.toHaveBeenCalled();
+    expect(hideMainToTray).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Check again" }));
     expect(confirm).toBeEnabled();
@@ -328,6 +364,7 @@ describe("PresenterControl instructions", () => {
     await user.click(screen.getByRole("button", { name: "Test is visible or I’m unsure" }));
     await act(async () => finishVerification(true));
     expect(close).toHaveBeenCalledTimes(1);
+    expect(hideMainToTray).not.toHaveBeenCalled();
     expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
     expect(screen.getByRole("button", { name: "Restore answers in main window" })).toBeVisible();
   });

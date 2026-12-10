@@ -2236,6 +2236,8 @@ dependencies = [
  "cpal",
  "futures-util",
  "keyring",
+ "libloading",
+ "raw-window-handle",
  "rubato",
  "rustls",
  "serde",

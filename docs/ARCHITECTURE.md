@@ -75,7 +75,7 @@ Do not request elevated access or override OS privacy/monitoring restrictions. F
 
 The desktop session can open a read-only answer window for practice and authorized live sessions. The main webview is the sole realtime session client. It sends a bounded snapshot of the active question and answer to a Rust-owned companion window over label-scoped IPC. The companion uses the normal desktop window manager and the meeting app owns the selected capture source. See [ADR 0031](adr/0031-presenter-view.md).
 
-The same-display privacy exception applies only to the dedicated Presenter window and the approved session. Any implementation must keep live answers from also rendering in the main window while the exception is active. Capture controls, indicators and ordinary window visibility stay available. [Same-display privacy policy](adr/0031-presenter-view.md#same-display-privacy-policy)
+The same-display privacy exception applies only to the dedicated Presenter window and the approved session. Live answers stay redacted in the main window while the exception is active. The main window can minimize to a visible system tray entry with capture status and a restore action for session controls. [Same-display privacy policy](adr/0031-presenter-view.md#same-display-privacy-policy) · [Tray behavior](adr/0031-presenter-view.md#minimize-the-session-window-to-the-tray)
 
 ## Real-time orchestration
 

@@ -4,9 +4,9 @@
 //! visible level test, user-started microphone capture, user-started system-audio
 //! capture from an explicitly chosen output (Linux, authorized live sessions
 //! only — the server enforces consent), and user-initiated screenshots through
-//! the desktop's own dialog. The window is an ordinary, visible application
-//! window — no capture exclusion, no hidden/background capture, no focus or
-//! input manipulation.
+//! the desktop's own dialog. The approved Presenter window owns its separate
+//! visibility check. Audio device use is shown in the native tray when the
+//! main window is tucked away, and closing the main window or quitting stops capture.
 
 pub mod audio;
 pub mod dsp;
@@ -17,6 +17,7 @@ pub mod platform;
 mod presenter;
 pub mod screenshot;
 pub mod secrets;
+mod tray;
 pub mod uplink;
 
 use std::sync::Arc;
@@ -32,10 +33,12 @@ use frame::Source;
 struct TauriSink {
     app: AppHandle,
     event: &'static str,
+    source: Source,
 }
 
 impl StatusSink for TauriSink {
     fn emit(&self, status: &CaptureStatus) {
+        tray::capture_changed(&self.app, self.source, status);
         if let Err(e) = self.app.emit_to("main", self.event, status) {
             tracing::warn!(error = %e, "failed to emit capture status");
         }
@@ -304,16 +307,18 @@ pub fn run() {
             }
         })
         .setup(|app| {
-            let make = |event: &'static str| -> SharedEngine {
+            let make = |source, event: &'static str| -> SharedEngine {
                 Arc::new(Mutex::new(Engine::new(Arc::new(TauriSink {
                     app: app.handle().clone(),
                     event,
+                    source,
                 }))))
             };
             app.manage(Engines {
-                mic: make("capture://status"),
-                system: make("capture://system-status"),
+                mic: make(Source::Mic, "capture://status"),
+                system: make(Source::System, "capture://system-status"),
             });
+            tray::setup(app);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -332,6 +337,7 @@ pub fn run() {
             byok_key_save,
             byok_key_read,
             byok_key_delete,
+            tray::hide_main_to_tray,
             presenter::presenter_open,
             presenter::presenter_update,
             presenter::presenter_close,
@@ -351,6 +357,12 @@ pub fn run() {
         }
     };
     app.run(|handle, event| {
+        #[cfg(target_os = "macos")]
+        if matches!(&event, tauri::RunEvent::Reopen { .. }) {
+            if let Err(error) = tray::restore_main(handle) {
+                tracing::warn!(%error, "failed to restore the main window");
+            }
+        }
         let owner_closed = match &event {
             tauri::RunEvent::WindowEvent {
                 label,

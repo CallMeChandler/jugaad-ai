@@ -50,6 +50,12 @@ KWin applies the exclusion flag to its own screenshots and compatible display st
 
 For continuous suggestions, enable **Automatic suggestions** at session setup and select the consented audio input when starting the session. On Linux, choose the output that plays meeting audio under **Settings → Audio devices** before selecting system audio at session start. The main Jugaad window keeps capture, transcription and session controls. The verified Presenter follows the latest detected question and its streamed answer as focus moves between apps. Pausing, ending or leaving the Jugaad session stops capture as before.
 
+## Minimize the session window to the tray
+
+Opening ordinary Presenter moves the main window to the system tray when a usable tray is available. Private Presenter keeps the main window visible during the audience test and minimizes it after a successful confirmation. The same session and its webview stay open. On subsequent visits to the main window, **Minimize to tray** in the sidebar hides it again.
+
+Choose **Open Jugaad** in the tray or menu bar to restore the session and reach Pause or End. The tray shows whether native audio capture is active. **Quit Jugaad** exits and releases audio devices. Jugaad also watches native minimize state on Windows, macOS and X11. macOS keeps its usual Dock entry. On Linux, Jugaad checks that the tray host registered the app icon and restores the main window if the tray disappears. On Wayland, use the in-app minimize action because native title-bar minimization has no reliable app-readable notification. [Tauri system tray](https://v2.tauri.app/learn/system-tray/) · [Wayland xdg-shell](https://wayland.app/protocols/xdg-shell#xdg_toplevel:request:set_minimized)
+
 ## Share a presentation on KDE Plasma Wayland
 
 1. Open **Presenter view** in Jugaad and keep both Jugaad windows on your physical screen.

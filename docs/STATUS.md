@@ -345,6 +345,13 @@ Not changed: screen-share visibility. Requests to exclude the window from captur
 - Realtime events use a bounded timer fallback when animation frames stall and a microtask when the main renderer reports hidden. Pause, end, and source selection continue to use the existing consent and capture controls. An isolated KDE Wayland mock session followed three successive automatically detected questions and completed answers in Presenter while the main window’s animation callbacks were blocked. The test used the scripted interviewer and left physical audio capture off.
 - The desktop production build, typecheck, lint, 106 desktop unit tests, 10 desktop browser tests, nine Rust Presenter tests, Rust formatting and library Clippy passed. Windows stacking remains unverified on hardware.
 
+## Desktop tray and menu-bar session controls
+
+- Ordinary Presenter minimizes the main window after opening. Private Presenter waits for successful audience confirmation. The existing main webview continues the session. **Open Jugaad** restores it and **Quit Jugaad** releases audio devices. The tray icon and menu reflect actual native audio input activity.
+- The main sidebar has a desktop-only **Minimize to tray** action. Native minimize is also observed on Windows, macOS and X11. Wayland uses the sidebar action. Linux checks for a registered tray host and app icon before hiding the window, and restores it if either disappears. macOS retains its Dock entry. [ADR 0031](adr/0031-presenter-view.md#minimize-the-session-window-to-the-tray)
+- Isolated KDE Wayland smoke used a simulated tray host and the real AppIndicator menu. It verified automatic hide after confirmation, a mock answer while hidden, menu restore, sidebar hide, session and redaction preservation, and restore after tray-host loss. An isolated XWayland smoke verified system minimize and tray restore of the same window. Real audio capture and Google Meet were outside these tray tests.
+- Desktop production build, typecheck, lint, 113 desktop unit tests, 10 desktop browser tests, three Rust tray tests, Rust formatting and strict Clippy passed. Windows and macOS runtime tray behavior remains unverified.
+
 ## Next task
 
 Not code on this host: the remaining release blockers need people and resources (`docs/RELEASE_READINESS.md`):

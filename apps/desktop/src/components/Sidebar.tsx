@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { BookOpen, GraduationCap, History, Home, Plus, Settings } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { BookOpen, GraduationCap, History, Home, Minimize2, Plus, Settings } from "lucide-react";
 
 import { api } from "../lib/api";
+import { describeNativeError, isTauri, native } from "../lib/native";
 import { cn } from "../lib/utils";
 import { useNav, type Route } from "../store/nav";
 import { Wordmark } from "@jugaad/ui/logo";
+import { Button } from "./ui/button";
 import { Badge } from "./ui/misc";
 
 const items: { label: string; route: Route; icon: typeof Home; key: string }[] = [
@@ -21,11 +23,35 @@ export const NAV_ITEMS = items;
 export function Sidebar() {
   const { route, go } = useNav();
   const me = useQuery({ queryKey: ["me"], queryFn: api.me, retry: false });
+  const hide = useMutation({ mutationFn: native.hideMainToTray });
   const quota = me.data?.quota;
+  const trayError = hide.isError
+    ? describeNativeError(hide.error)
+    : hide.data && hide.data.status !== "hidden"
+      ? hide.data.reason
+      : null;
   return (
     <nav aria-label="Main" className="flex w-60 shrink-0 flex-col border-r border-line bg-surface">
       <div className="px-5 py-5">
         <Wordmark />
+        {isTauri() ? (
+          <>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="mt-3 w-full justify-start"
+              disabled={hide.isPending}
+              onClick={() => hide.mutate()}
+            >
+              <Minimize2 className="h-4 w-4" aria-hidden /> Minimize to tray
+            </Button>
+            {trayError ? (
+              <p role="alert" className="mt-2 text-xs text-danger">
+                {trayError}
+              </p>
+            ) : null}
+          </>
+        ) : null}
       </div>
       <ul className="flex flex-1 flex-col gap-1 px-3">
         {items.map(({ label, route: r, icon: Icon, key }) => {

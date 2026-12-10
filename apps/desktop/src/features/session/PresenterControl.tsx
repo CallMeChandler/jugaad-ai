@@ -7,7 +7,7 @@ import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
 import { Checkbox } from "../../components/ui/form";
 import { Badge, Banner, Spinner } from "../../components/ui/misc";
-import { isTauri } from "../../lib/native";
+import { isTauri, native as nativeBridge } from "../../lib/native";
 import { usePlatform } from "../../lib/platform";
 import { presenterPrivacyCapability } from "../../lib/presenter";
 import { connectPresenter, type PresenterState } from "./presenterSync";
@@ -119,6 +119,7 @@ export function PresenterControl({
   const nativeVerificationVersion = useRef<number | null>(null);
   const [state, setState] = useState<PresenterState>({ phase: "connecting", error: null });
   const [openHelp, setOpenHelp] = useState(false);
+  const [trayError, setTrayError] = useState<string | null>(null);
   const [previewCheck, setPreviewCheck] = useState<"unconfirmed" | "confirmed" | "failed">(
     "unconfirmed",
   );
@@ -144,7 +145,9 @@ export function PresenterControl({
       return presenter.verifyPrivacy();
     },
     onSuccess: (verified, version) => {
-      if (verified && version === previewVersion.current) setOpenHelp(false);
+      if (verified && version === previewVersion.current && connection.current) {
+        void moveMainToTray();
+      }
     },
   });
 
@@ -174,6 +177,7 @@ export function PresenterControl({
     state.phase !== "connecting" &&
     state.phase !== "unavailable";
   const readyForPreview = answersRedacted && state.phase === "awaiting_verification";
+  const warning = state.error ?? trayError;
   const canStartPrivate =
     privateApproved &&
     state.phase === "closed" &&
@@ -181,8 +185,21 @@ export function PresenterControl({
     capability.data.support !== "unsupported";
 
   async function toggle() {
-    if (presenterOpen) await connection.current?.close();
-    else if (await connection.current?.open()) setOpenHelp(false);
+    const presenter = connection.current;
+    if (!presenter) return;
+    if (presenterOpen) await presenter.close();
+    else if ((await presenter.open()) && presenter === connection.current) await moveMainToTray();
+  }
+
+  async function moveMainToTray() {
+    setOpenHelp(false);
+    setTrayError(null);
+    try {
+      const result = await nativeBridge.hideMainToTray();
+      if (result.status !== "hidden") setTrayError(result.reason);
+    } catch {
+      setTrayError("Could not minimize Jugaad to the system tray.");
+    }
   }
 
   function startPrivate() {
@@ -230,9 +247,9 @@ export function PresenterControl({
             ? "Presenter view open"
             : "Presenter view"}
       </Button>
-      {!openHelp && state.error ? (
+      {!openHelp && warning ? (
         <span role="alert" className="text-xs text-danger">
-          {state.error}
+          {warning}
         </span>
       ) : null}
       <Dialog
@@ -329,6 +346,10 @@ export function PresenterControl({
                   <p className="text-muted">
                     Check the share on your phone or in the actual audience view. Look for the
                     <b> Presenter visibility test</b> card on the intended physical display.
+                  </p>
+                  <p className="text-muted">
+                    If the session window moves to the tray after confirmation, choose{" "}
+                    <b>Open Jugaad</b> to bring it back.
                   </p>
                   {previewCheck === "failed" ? (
                     <Banner

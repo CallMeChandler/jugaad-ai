@@ -1,6 +1,6 @@
 /**
- * Bridge to the Rust capture engine (src-tauri). Outside the Tauri app every call
- * reports `unsupported` — capture is never simulated in the browser preview.
+ * Bridge to the Rust desktop commands (src-tauri). Native commands require the
+ * desktop app, and capture is never simulated in the browser preview.
  */
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -78,6 +78,9 @@ export interface ByokKeyStatus {
   saved: KeyProvider[];
 }
 
+export type TrayHideResult =
+  { status: "hidden" } | { status: "unavailable" | "error"; reason: string };
+
 const STATUS_EVENT: Record<CaptureSource, string> = {
   mic: "capture://status",
   system: "capture://system-status",
@@ -85,6 +88,7 @@ const STATUS_EVENT: Record<CaptureSource, string> = {
 
 export const native = {
   platformInfo: () => call<PlatformInfo>("platform_info"),
+  hideMainToTray: () => call<TrayHideResult>("hide_main_to_tray"),
   listDevices: () => call<AudioDevice[]>("list_audio_devices"),
   /** Outputs whose sound can be captured: Linux monitors, Windows/macOS loopback outputs. */
   listSystemSources: () => call<AudioDevice[]>("list_system_audio_sources"),

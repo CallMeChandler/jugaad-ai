@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "byok_key_save",
     "byok_key_read",
     "byok_key_delete",
+    "hide_main_to_tray",
     "presenter_open",
     "presenter_update",
     "presenter_close",

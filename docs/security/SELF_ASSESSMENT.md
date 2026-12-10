@@ -34,9 +34,9 @@ The repository prohibits the following:
 - cursor deception;
 - anti-proctoring behaviour;
 - automatic typing or submission into other apps;
-- covert or background capture.
+- capture without explicit user start, applicable consent, and a visible indicator.
 
-The Tauri capability file grants no shell, filesystem, HTTP or window-manipulation permissions. The window is ordinary and visible.
+The Tauri capability file grants no generic shell, filesystem, HTTP or window-management permissions. The main webview has a dedicated command that minimizes its own window to the visible tray entry. The companion cannot call that command. The tray indicates native audio activity and can restore the session controls or quit the app. [Tray behavior](../adr/0031-presenter-view.md#minimize-the-session-window-to-the-tray)
 
 The approved same-display privacy exception is described in [ADR 0031](../adr/0031-presenter-view.md#same-display-privacy-policy). The current app uses ordinary window and display sharing.
 
