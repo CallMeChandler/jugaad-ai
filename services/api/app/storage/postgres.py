@@ -82,6 +82,7 @@ def _consent_json(c: ConsentRecord | None) -> dict[str, Any] | None:
         "screen_snapshots": c.screen_snapshots,
         "organizer_permits_ai": c.organizer_permits_ai,
         "participants_consent": c.participants_consent,
+        "presenter_privacy": c.presenter_privacy,
     }
 
 
@@ -95,6 +96,7 @@ def _consent_record(raw: dict[str, Any] | None) -> ConsentRecord | None:
         screen_snapshots=bool(raw["screen_snapshots"]),
         organizer_permits_ai=bool(raw["organizer_permits_ai"]),
         participants_consent=bool(raw["participants_consent"]),
+        presenter_privacy=raw.get("presenter_privacy") is True,
     )
 
 

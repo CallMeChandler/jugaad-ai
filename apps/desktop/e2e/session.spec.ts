@@ -70,12 +70,19 @@ test("authorized live requires both attestations before creation", async ({ page
   await page.getByRole("button", { name: "Continue" }).click();
   const dialog = page.getByRole("dialog", { name: "Confirm permission and consent" });
   const confirm = dialog.getByRole("button", { name: "Confirm and create" });
+  const privacy = dialog.getByRole("checkbox", { name: /omit.*Presenter|Presenter.*omission/i });
+  await expect(privacy).not.toBeChecked();
   await expect(confirm).toBeDisabled();
   await dialog.getByLabel(/explicitly permitted AI assistance/).check();
   await expect(confirm).toBeDisabled();
   await dialog.getByLabel(/consent to audio capture/).check();
   await expect(confirm).toBeEnabled();
+  await privacy.check();
+  const consent = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().endsWith("/consent"),
+  );
   await confirm.click();
+  expect((await (await consent).json()).consent.presenter_privacy).toBe(true);
   await expect(page.getByText("Authorized live", { exact: true })).toBeVisible();
   // Screenshots were not part of this session's consent.
   await expect(page.getByRole("button", { name: "Screenshot" })).toBeDisabled();

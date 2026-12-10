@@ -16,6 +16,7 @@ from app.ai.retrieval import ParsedSection, chunk_sections
 from app.contracts.common import AnswerLength, AnswerStyle, SessionMode, SessionStatus
 from app.documents import DocumentService
 from app.storage.models import (
+    ConsentRecord,
     DocumentRecord,
     ExecutionJobRecord,
     GitHubConnectionRecord,
@@ -24,6 +25,7 @@ from app.storage.models import (
     UsageEventRecord,
     document_object_key,
 )
+from app.storage.postgres import _consent_record
 
 Storage = tuple[Any, Any, Any]
 
@@ -82,6 +84,39 @@ async def two_users(repo: Any) -> tuple[UUID, UUID]:
     alice = await repo.get_or_create_user("test|alice", "Alice")
     bob = await repo.get_or_create_user("test|bob", "Bob")
     return alice.id, bob.id
+
+
+async def test_presenter_privacy_consent_round_trips(storage: Storage) -> None:
+    repo = storage[0]
+    alice, _ = await two_users(repo)
+    record = session(alice, mode=SessionMode.AUTHORIZED_LIVE)
+    await repo.create_session(record)
+    record.consent = ConsentRecord(
+        consent_version="test",
+        consented_at=datetime.now(UTC),
+        sources=[],
+        screen_snapshots=False,
+        organizer_permits_ai=True,
+        participants_consent=True,
+        presenter_privacy=True,
+    )
+    await repo.update_session(record)
+    stored = await repo.get_session(alice, record.id)
+    assert stored and stored.consent and stored.consent.presenter_privacy is True
+
+
+def test_legacy_postgres_consent_defaults_presenter_privacy_to_false() -> None:
+    record = _consent_record(
+        {
+            "consent_version": "test",
+            "consented_at": "2026-12-09T12:00:00+00:00",
+            "sources": [],
+            "screen_snapshots": False,
+            "organizer_permits_ai": True,
+            "participants_consent": True,
+        }
+    )
+    assert record and record.presenter_privacy is False
 
 
 async def test_users_are_stable_per_subject(storage: Storage) -> None:

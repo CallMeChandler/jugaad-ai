@@ -3,6 +3,7 @@
 * practice: AI interviewer/coach; mic capture after explicit capture consent.
 * authorized_live: requires attestation that the organizer permits AI AND that
   participants consent to capture; mic and system audio only as consented.
+  Presenter privacy requires a separate attestation.
 * restricted: preparation-only — no capture, no realtime connection, no answers.
 * practice + flow "mock_interview": the realtime connection is only for dictating the
   candidate's own answers (mic); no simulated script, no suggested answers, no snapshots.
@@ -62,6 +63,12 @@ def validate_consent(record: SessionRecord, req: ConsentRequest) -> None:
             "consent_required",
             "Live assistance needs confirmation that the organizer permits AI and that all "
             "participants consent to capture.",
+        )
+    if req.presenter_privacy and record.mode != SessionMode.AUTHORIZED_LIVE:
+        raise ApiError(
+            403,
+            "presenter_privacy_not_allowed",
+            "Presenter privacy is available only for authorized live sessions.",
         )
     bad = [s for s in req.sources if s not in CAPTURE_SOURCES]
     if bad:

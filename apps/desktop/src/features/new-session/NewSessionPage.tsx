@@ -61,6 +61,7 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
   const [consentOpen, setConsentOpen] = useState(false);
   const [organizerOk, setOrganizerOk] = useState(false);
   const [participantsOk, setParticipantsOk] = useState(false);
+  const [presenterPrivacyOk, setPresenterPrivacyOk] = useState(false);
   const [micOk, setMicOk] = useState(false);
   const [systemOk, setSystemOk] = useState(false);
   const [useSnapshots, setUseSnapshots] = useState(false);
@@ -104,6 +105,9 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
           participants_consent: participantsOk,
           sources,
           screen_snapshots: mode === "authorized_live" && useSnapshots && snapshotsOk,
+          ...(mode === "authorized_live" && organizerOk && participantsOk && presenterPrivacyOk
+            ? { presenter_privacy: true }
+            : {}),
         });
       }
       return session;
@@ -122,8 +126,10 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
     if (role.trim().length < 2) next.role = "Enter the role you are interviewing for.";
     setErrors(next);
     if (Object.keys(next).length) return;
-    if (needsConsent && mode !== "restricted") setConsentOpen(true);
-    else create.mutate();
+    if (needsConsent && mode !== "restricted") {
+      setPresenterPrivacyOk(false);
+      setConsentOpen(true);
+    } else create.mutate();
   };
 
   const consentValid =
@@ -412,10 +418,15 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
               <Checkbox checked={participantsOk} onChange={setParticipantsOk}>
                 All participants have been told about and consent to audio capture.
               </Checkbox>
+              <Checkbox checked={presenterPrivacyOk} onChange={setPresenterPrivacyOk}>
+                Optional. The organizer explicitly agrees that only the Presenter answer window may
+                be omitted from this session&apos;s physical-display share, and the sharing rules
+                permit that omission.
+              </Checkbox>
               <p className="rounded-lg bg-raised p-3 text-xs text-muted">
-                Jugaad cannot verify these statements. Do not use live assistance in restricted or
-                proctored assessments — use Preparation only instead. Capture is always visibly
-                indicated and other apps and screen sharing see Jugaad as a normal window.
+                Jugaad records your attestations. Use Preparation only for restricted or proctored
+                assessments. Capture indicators stay visible. Presenter privacy depends on your
+                platform and sharing method.
               </p>
             </>
           ) : null}

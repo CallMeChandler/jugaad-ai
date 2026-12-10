@@ -399,6 +399,11 @@
             "title": "Participants Consent",
             "type": "boolean"
           },
+          "presenter_privacy": {
+            "default": false,
+            "title": "Presenter Privacy",
+            "type": "boolean"
+          },
           "screen_snapshots": {
             "default": false,
             "title": "Screen Snapshots",
@@ -430,6 +435,11 @@
             "format": "date-time",
             "title": "Consented At",
             "type": "string"
+          },
+          "presenter_privacy": {
+            "default": false,
+            "title": "Presenter Privacy",
+            "type": "boolean"
           },
           "screen_snapshots": {
             "title": "Screen Snapshots",

@@ -1,12 +1,22 @@
-import type { QuestionDetected } from "@jugaad/contracts";
+import type { QuestionDetected, SessionState } from "@jugaad/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSession } from "../../store/session";
 import { initialSessionView, type AnswerView } from "../../store/sessionReducer";
-import { canPresentSession, connectPresenter, type PresenterState } from "./presenterSync";
+import {
+  canPresentPrivately,
+  canPresentSession,
+  connectPresenter,
+  readPresenterRedaction,
+  savePresenterRedaction,
+  type PresenterState,
+} from "./presenterSync";
 
 const bridge = vi.hoisted(() => ({
   open: vi.fn(),
+  openPrivate: vi.fn(),
+  verifyPrivacy: vi.fn(),
+  redact: vi.fn(),
   close: vi.fn(),
   update: vi.fn(),
   listen: vi.fn<(receive: (event: { session_id: string }) => void) => Promise<() => void>>(),
@@ -14,12 +24,25 @@ const bridge = vi.hoisted(() => ({
 
 vi.mock("../../lib/presenter", () => ({
   presenterOpen: bridge.open,
+  presenterOpenPrivate: bridge.openPrivate,
+  presenterVerifyPrivacy: bridge.verifyPrivacy,
+  presenterRedact: bridge.redact,
   presenterClose: bridge.close,
   presenterUpdate: bridge.update,
   onPresenterClosed: bridge.listen,
 }));
 
 const SESSION = "practice-session";
+const LIVE: SessionState = {
+  status: "running",
+  mode: "authorized_live",
+  active_sources: [],
+  capture_active: false,
+  provider_health: { stt: "ok", llm: "ok" },
+  provider_mode: "mock",
+  persistence: false,
+  auto_suggest: false,
+};
 const QUESTION: QuestionDetected = {
   question_id: "question",
   revision: 1,
@@ -53,9 +76,11 @@ const ANSWER: AnswerView = {
 };
 
 function setSelected(text: string, question = QUESTION, sessionId = SESSION) {
+  const previous = useSession.getState().view;
   useSession.setState({
     view: {
       ...initialSessionView(sessionId),
+      state: previous?.sessionId === sessionId ? previous.state : null,
       activeQuestionId: question.question_id,
       questions: { [question.question_id]: question },
       answers: { [ANSWER.answerId]: { ...ANSWER, text } },
@@ -63,6 +88,21 @@ function setSelected(text: string, question = QUESTION, sessionId = SESSION) {
     },
   });
 }
+
+function setLive(status: SessionState["status"] = "running") {
+  const previous = useSession.getState().view ?? initialSessionView(SESSION);
+  useSession.setState({ conn: "open", view: { ...previous, state: { ...LIVE, status } } });
+}
+
+it("keeps only the redaction latch for the same session until cleared", () => {
+  expect(readPresenterRedaction(SESSION)).toBe(false);
+  savePresenterRedaction(SESSION, true);
+  expect(readPresenterRedaction(SESSION)).toBe(true);
+  expect(readPresenterRedaction("another-session")).toBe(false);
+  expect(sessionStorage.getItem(`jugaad.presenter.redacted.${SESSION}`)).toBe("true");
+  savePresenterRedaction(SESSION, false);
+  expect(readPresenterRedaction(SESSION)).toBe(false);
+});
 
 describe("presenter eligibility", () => {
   const session = {
@@ -86,6 +126,7 @@ describe("presenter eligibility", () => {
             consented_at: "2026-12-09T00:00:00Z",
             sources: [],
             screen_snapshots: false,
+            presenter_privacy: false,
           },
         },
         "running",
@@ -96,28 +137,77 @@ describe("presenter eligibility", () => {
     expect(canPresentSession(session, "ended")).toBe(false);
     expect(canPresentSession({ ...session, status: "failed" }, "running")).toBe(false);
   });
+
+  it("allows privacy only during approved authorized live coaching", () => {
+    const live = {
+      ...session,
+      mode: "authorized_live",
+      consent: {
+        consent_version: "2026-12-08.1",
+        consented_at: "2026-12-09T00:00:00Z",
+        sources: [],
+        screen_snapshots: false,
+        presenter_privacy: true,
+      },
+    } as const;
+    expect(
+      canPresentPrivately(
+        { ...live, consent: { ...live.consent, sources: [] } },
+        "running",
+        "authorized_live",
+      ),
+    ).toBe(true);
+    expect(
+      canPresentPrivately(
+        { ...live, consent: { ...live.consent, sources: [], presenter_privacy: false } },
+        "running",
+        "authorized_live",
+      ),
+    ).toBe(false);
+    expect(
+      canPresentPrivately(
+        { ...live, consent: { ...live.consent, sources: [] } },
+        "paused",
+        "authorized_live",
+      ),
+    ).toBe(false);
+    expect(
+      canPresentPrivately(
+        { ...live, consent: { ...live.consent, sources: [] } },
+        "running",
+        "practice",
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("presenter synchronization", () => {
   let connection: ReturnType<typeof connectPresenter>;
   let report: ReturnType<typeof vi.fn<(state: PresenterState) => void>>;
+  let approved: boolean;
 
   beforeEach(async () => {
     vi.useFakeTimers();
     bridge.open.mockReset().mockResolvedValue(undefined);
+    bridge.openPrivate
+      .mockReset()
+      .mockResolvedValue({ support: "manual", reason: "Check the preview" });
+    bridge.verifyPrivacy.mockReset().mockResolvedValue(undefined);
+    bridge.redact.mockReset().mockResolvedValue(undefined);
     bridge.close.mockReset().mockResolvedValue(undefined);
     bridge.update.mockReset().mockResolvedValue(true);
     bridge.listen.mockReset().mockResolvedValue(vi.fn());
-    useSession.setState({ view: null });
+    useSession.setState({ view: null, conn: "idle" });
     report = vi.fn();
-    connection = connectPresenter(SESSION, report);
+    approved = false;
+    connection = connectPresenter(SESSION, report, () => approved);
     await Promise.resolve();
   });
 
   afterEach(async () => {
     connection.dispose();
     await vi.advanceTimersByTimeAsync(0);
-    useSession.setState({ view: null });
+    useSession.setState({ view: null, conn: "idle" });
     vi.useRealTimers();
   });
 
@@ -225,5 +315,55 @@ describe("presenter synchronization", () => {
     await vi.advanceTimersByTimeAsync(80);
     expect(report).toHaveBeenLastCalledWith({ phase: "closed", error: null });
     await expect(connection.open()).resolves.toBe(true);
+  });
+
+  it("sends no real frames before approved preview verification and stops on recheck", async () => {
+    setLive();
+    setSelected("Private answer");
+    await connection.openPrivate();
+    expect(bridge.openPrivate).not.toHaveBeenCalled();
+
+    approved = true;
+    await connection.openPrivate();
+    expect(bridge.openPrivate).toHaveBeenCalledWith(SESSION);
+    expect(report).toHaveBeenLastCalledWith(
+      expect.objectContaining({ phase: "awaiting_verification" }),
+    );
+    setSelected("Updated private answer");
+    await vi.advanceTimersByTimeAsync(160);
+    expect(bridge.update).not.toHaveBeenCalled();
+
+    await expect(connection.verifyPrivacy()).resolves.toBe(true);
+    await vi.advanceTimersByTimeAsync(80);
+    expect(bridge.verifyPrivacy).toHaveBeenCalledWith(SESSION);
+    expect(bridge.update).toHaveBeenCalledWith(
+      SESSION,
+      expect.objectContaining({
+        answer: expect.objectContaining({ markdown: "Updated private answer" }),
+      }),
+    );
+
+    await connection.redactPrivacy();
+    setSelected("Still private");
+    await vi.advanceTimersByTimeAsync(80);
+    expect(bridge.redact).toHaveBeenCalledWith(SESSION);
+    expect(bridge.update).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenLastCalledWith(
+      expect.objectContaining({ phase: "awaiting_verification" }),
+    );
+  });
+
+  it("closes a verified private window when live activity is lost", async () => {
+    approved = true;
+    setLive();
+    setSelected("Private answer");
+    await connection.openPrivate();
+    await connection.verifyPrivacy();
+
+    setLive("paused");
+    await vi.advanceTimersByTimeAsync(80);
+    expect(bridge.close).toHaveBeenCalledWith(SESSION);
+    expect(bridge.update).not.toHaveBeenCalled();
+    expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ phase: "closed" }));
   });
 });

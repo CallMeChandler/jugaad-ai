@@ -1,24 +1,149 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { PresenterPrivacyCapability } from "../../lib/presenter";
+import { useSession } from "../../store/session";
+import { initialSessionView } from "../../store/sessionReducer";
+import { CoachingPanel } from "./CoachingPanel";
+import type { PresenterState } from "./presenterSync";
 
 let desktop: "kde" | "gnome" | "other" | null = null;
-vi.mock("../../lib/native", () => ({ isTauri: () => true }));
+let native = true;
+const capability = vi.fn<() => Promise<PresenterPrivacyCapability>>();
+const verify = vi.fn();
+const openPrivate = vi.fn();
+const closePrivate = vi.fn();
+const close = vi.fn();
+let report: (state: PresenterState) => void;
+let approve: () => boolean;
+vi.mock("../../lib/native", () => ({ isTauri: () => native }));
 vi.mock("../../lib/platform", () => ({ usePlatform: () => ({ data: { desktop } }) }));
+vi.mock("../../lib/presenter", () => ({ presenterPrivacyCapability: () => capability() }));
 vi.mock("./presenterSync", () => ({
-  connectPresenter: (_id: string, report: (s: { phase: string; error: null }) => void) => {
-    report({ phase: "closed", error: null });
-    return { open: vi.fn(), close: vi.fn(), dispose: vi.fn() };
+  connectPresenter: (
+    _id: string,
+    onState: (s: PresenterState) => void,
+    approved: () => boolean,
+  ) => {
+    report = onState;
+    approve = approved;
+    onState({ phase: "closed", error: null });
+    return {
+      open: vi.fn(),
+      close,
+      dispose: vi.fn(),
+      verifyPrivacy: verify,
+      redactPrivacy: vi.fn(),
+      openPrivate,
+      closePrivate,
+    };
   },
 }));
 
 import { PresenterControl } from "./PresenterControl";
 
-afterEach(cleanup);
+const ID = "01995230-aaaa-4666-9b30-0123456789ab";
+const MANUAL: PresenterPrivacyCapability = {
+  support: "manual",
+  reason: "Requires the Plasma setting.",
+};
+const refreshApproval = vi.fn<() => Promise<boolean>>();
 
-async function openDialog() {
-  render(<PresenterControl sessionId="01995230-aaaa-4666-9b30-0123456789ab" />);
-  await userEvent.click(screen.getByRole("button", { name: /Presenter view/ }));
+beforeEach(() => {
+  native = true;
+  useSession.setState({
+    view: {
+      ...initialSessionView(ID),
+      activeQuestionId: "question",
+      questionOrder: ["question"],
+      questions: {
+        question: {
+          question_id: "question",
+          revision: 1,
+          text: "Design a cache",
+          confidence: 1,
+          kind: "system_design",
+          origin: "manual",
+          segment_ids: [],
+          is_follow_up: false,
+          snapshot_id: null,
+        },
+      },
+      currentAnswer: { question: "answer" },
+      answers: {
+        answer: {
+          answerId: "answer",
+          questionId: "question",
+          revision: 1,
+          style: "quick",
+          modelLabel: "Mock",
+          providerMode: "mock",
+          status: "streaming",
+          text: "Real coaching answer in main window",
+          lastDeltaSeq: 1,
+          gap: false,
+          sections: [],
+          evidence: [],
+          missingEvidence: [],
+          firstTokenMs: null,
+          latencyMs: null,
+          failure: null,
+          cancelReason: null,
+          reroute: null,
+        },
+      },
+    },
+  });
+  capability.mockReset().mockResolvedValue(MANUAL);
+  verify.mockReset().mockResolvedValue(true);
+  openPrivate.mockReset().mockImplementation(() => {
+    report({ phase: "awaiting_verification", error: null, privacy: MANUAL });
+  });
+  closePrivate.mockReset().mockImplementation(() => {
+    report({ phase: "closed", error: null });
+  });
+  close.mockReset().mockImplementation(async () => {
+    report({ phase: "closed", error: null });
+    return true;
+  });
+  refreshApproval.mockReset().mockResolvedValue(true);
+});
+
+afterEach(() => {
+  cleanup();
+  useSession.setState({ view: null });
+});
+
+function Harness({ approved }: { approved: boolean }) {
+  const [answersRedacted, setAnswersRedacted] = useState(false);
+  return (
+    <>
+      <PresenterControl
+        sessionId={ID}
+        available
+        privateApproved={approved}
+        answersRedacted={answersRedacted}
+        onAnswersRedacted={setAnswersRedacted}
+        refreshApproval={refreshApproval}
+      />
+      <CoachingPanel sessionId={ID} answersRedacted={answersRedacted} />
+    </>
+  );
+}
+
+async function openDialog(approved = false) {
+  const client = new QueryClient();
+  const user = userEvent.setup();
+  const result = render(<Harness approved={approved} />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+  await user.click(screen.getByRole("button", { name: /Presenter view/ }));
+  return { ...result, user };
 }
 
 describe("PresenterControl instructions", () => {
@@ -35,5 +160,103 @@ describe("PresenterControl instructions", () => {
     await openDialog();
     expect(screen.getByText("Choose what your meeting shares")).toBeInTheDocument();
     expect(screen.getByText("KDE Plasma: share a virtual screen")).toBeInTheDocument();
+  });
+
+  it("offers source selection and manual redaction when same-display privacy is unavailable", async () => {
+    capability.mockResolvedValue({
+      support: "unsupported",
+      reason: "No reliable native exclusion.",
+    });
+    const { user } = await openDialog(true);
+    expect(await screen.findByText("Unsupported")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Check same-display visibility" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Redact answers in main window" }));
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    expect(openPrivate).not.toHaveBeenCalled();
+  });
+
+  it("offers no same-display test without organizer approval", async () => {
+    await openDialog();
+    expect(screen.getByText(/Available during an authorized live session/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Check same-display visibility" })).toBeNull();
+    expect(capability).not.toHaveBeenCalled();
+  });
+
+  it("redacts the main answer immediately and closes an ordinary Presenter", async () => {
+    const { user } = await openDialog();
+    act(() => report({ phase: "open", error: null }));
+    close.mockImplementationOnce(async () => {
+      expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+      report({ phase: "closed", error: null });
+      return true;
+    });
+    await user.click(screen.getByRole("button", { name: "Redact answers in main window" }));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Restore answers in main window" }));
+    expect(screen.getByText("Real coaching answer in main window")).toBeInTheDocument();
+  });
+
+  it("manually redacts and restores in the browser preview without native commands", async () => {
+    native = false;
+    const { user } = await openDialog();
+    await user.click(screen.getByRole("button", { name: "Redact answers in main window" }));
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Restore answers in main window" }));
+    expect(screen.getByText("Real coaching answer in main window")).toBeInTheDocument();
+    expect(close).not.toHaveBeenCalled();
+    expect(capability).not.toHaveBeenCalled();
+  });
+
+  it("unmounts the main answer before opening and waits for preview confirmation and fresh approval", async () => {
+    const { user } = await openDialog(true);
+    expect(screen.getByText("Real coaching answer in main window")).toBeInTheDocument();
+    openPrivate.mockImplementation(() => {
+      expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+      report({ phase: "awaiting_verification", error: null, privacy: MANUAL });
+    });
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    expect(openPrivate).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Hide from Screenshots and Screen Recordings")).toBeVisible();
+    const show = screen.getByRole("button", { name: "Confirm preview and show answers" });
+    expect(show).toBeDisabled();
+    expect(verify).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("checkbox", { name: /^The organizer still approves/ }));
+    await user.click(show);
+    await waitFor(() => expect(verify).toHaveBeenCalledTimes(1));
+    expect(refreshApproval).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Design a cache/ })).toBeVisible(),
+    );
+    expect(screen.getByRole("button", { name: "Stop generating" })).toBeVisible();
+  });
+
+  it("closes when rechecking approval fails and requires an explicit restore", async () => {
+    const { user } = await openDialog(true);
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    refreshApproval.mockResolvedValue(false);
+    await user.click(screen.getByRole("checkbox", { name: /^The organizer still approves/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm preview and show answers" }));
+    expect(
+      await screen.findByText("Approval could not be confirmed. Answers remain redacted."),
+    ).toBeVisible();
+    expect(verify).not.toHaveBeenCalled();
+    expect(closePrivate).toHaveBeenCalled();
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Restore answers in main window" }));
+    expect(screen.getByText("Real coaching answer in main window")).toBeInTheDocument();
+  });
+
+  it("keeps main answers redacted when approval is withdrawn with a window open", async () => {
+    const { user, rerender } = await openDialog(true);
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    act(() => report({ phase: "open", error: null, privacy: MANUAL }));
+    closePrivate.mockClear();
+    rerender(<Harness approved={false} />);
+    expect(approve()).toBe(false);
+    expect(closePrivate).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    expect(screen.getByRole("button", { name: "Restore answers in main window" })).toBeVisible();
   });
 });

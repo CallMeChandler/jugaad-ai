@@ -19,6 +19,10 @@ const COMMANDS: &[&str] = &[
     "presenter_close",
     "presenter_snapshot",
     "presenter_subscribe",
+    "presenter_privacy_capability",
+    "presenter_open_private",
+    "presenter_verify_privacy",
+    "presenter_redact",
 ];
 
 fn main() {

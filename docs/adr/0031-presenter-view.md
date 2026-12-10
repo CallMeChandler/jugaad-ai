@@ -10,7 +10,7 @@ Rust owns one regular decorated window with a fixed label. Only the main webview
 
 ## Same-display privacy policy
 
-Approved on 2026-12-09. This policy defines an opt-in product goal. The current Presenter view uses the meeting app’s selected share source.
+Approved on 2026-12-09. Presenter supports ordinary source selection and a separate, opt-in flow for a physical-display share.
 
 - The organiser must explicitly approve AI assistance and agree that the dedicated answer window may be omitted from the user-started share of the presenter’s physical display. Approval applies to that session and can be withdrawn.
 - Only the dedicated answer window is eligible. Keep Jugaad visible locally and in ordinary desktop listings. Keep recording and transcription controls and indicators visible, and obtain applicable participant consent for capture.
@@ -25,6 +25,16 @@ The presenter’s capture path determines which pixels enter the video feed. Rec
 | macOS | AppKit’s legacy window-sharing option does not provide reliable exclusion from modern capture. ScreenCaptureKit lets the capturing app choose its sources. [AppKit](https://developer.apple.com/documentation/appkit/nswindow/sharingtype-swift.enum/none) · [ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit/capturing-screen-content-in-macos) |
 | Linux | Some compositor capture paths offer window exclusion, including KDE Plasma. The standard Wayland ScreenCast portal has no portable window-owner exclusion API, and X11 has no equivalent portable window setting. [KDE Plasma](https://kde.org/announcements/plasma/6/6.6.0/#screenshots-and-screen-recording) · [ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html) · [X.Org](https://www.x.org/Development/Documentation/Security/) |
 | Mobile and browser | Presenter currently runs in the desktop app. Any additional sender platform needs its own validation. |
+
+## Verify a physical-display share
+
+1. Record the organiser’s permission for omitting the dedicated Presenter window when setting up an authorized live session. Use mock data for a first check.
+2. Start the session, then open **Presenter view** and choose **Check same-display visibility**. The main session redacts answer content and Presenter opens with a synthetic test card.
+3. On Windows, Jugaad requests native exclusion for the Presenter window. On KDE Plasma Wayland, the supported candidate path uses the compositor’s user-controlled window setting. The app reports the available method and any errors.
+4. Share your physical display in the meeting app. Check the audience view. Confirm it shows the intended screen content and that the test card is absent before releasing answers into Presenter. Repeat the verification after changing the capture source, capture app or compositor setting.
+5. Redact answers before changing the share and whenever approval is withdrawn. Explicitly restore ordinary answer display once it is appropriate to show answers on the shared display again.
+
+The recorded consent is a user attestation. Jugaad cannot observe the audience feed or detect every change in an external capture app. The verification step applies to the share being tested. On unsupported hosts, use ordinary source selection or **Redact answers in main window**, which also closes an open ordinary companion. Restoring answers is a separate action.
 
 ## Share a presentation on KDE Plasma Wayland
 

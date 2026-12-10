@@ -23,6 +23,10 @@
     "allow-byok-key-delete",
     "allow-presenter-open",
     "allow-presenter-update",
-    "allow-presenter-close"
+    "allow-presenter-close",
+    "allow-presenter-privacy-capability",
+    "allow-presenter-open-private",
+    "allow-presenter-verify-privacy",
+    "allow-presenter-redact"
   ]
 }

@@ -9,9 +9,13 @@ use tauri::{AppHandle, Emitter, EventTarget, Manager, State, WebviewUrl, Webview
 
 use crate::error::{NativeError, NativeResult};
 
+mod privacy;
+use privacy::PresenterPrivacyCapability;
+
 pub(crate) const OWNER: &str = "main";
 const PRESENTER: &str = "presenter";
 const CLOSED_EVENT: &str = "presenter://closed";
+const PRIVACY_PREVIEW: &str = "Presenter visibility test";
 const MAX_QUESTION_BYTES: usize = 4 * 1024;
 const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
 const MAX_MODEL_LABEL_BYTES: usize = 256;
@@ -24,6 +28,15 @@ const MAX_REVISION: u64 = (1 << 53) - 1;
 pub(crate) struct PresenterFrame {
     question: Option<String>,
     answer: Option<PresenterAnswer>,
+}
+
+impl PresenterFrame {
+    fn privacy_preview() -> Self {
+        Self {
+            question: Some(PRIVACY_PREVIEW.into()),
+            answer: None,
+        }
+    }
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -73,13 +86,34 @@ struct Subscriber {
     pending: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PresenterMode {
+    Ordinary,
+    PrivacyPreview,
+    PrivacyVerified,
+}
+
+enum InitialPresentation {
+    Ordinary(PresenterFrame),
+    Private,
+}
+
 struct Presentation {
     session_id: String,
+    mode: PresenterMode,
     snapshot: PresenterSnapshot,
     subscriber: Option<Subscriber>,
 }
 
 impl Presentation {
+    fn replace_frame(&mut self, revision: u64, frame: PresenterFrame) -> FrameUpdate {
+        self.snapshot = PresenterSnapshot { revision, frame };
+        FrameUpdate {
+            notice: PresenterNotice { revision },
+            channel: self.notification(),
+        }
+    }
+
     fn notification(&mut self) -> Option<Channel<PresenterNotice>> {
         let subscriber = self.subscriber.as_mut()?;
         if subscriber.pending {
@@ -126,15 +160,23 @@ impl PresenterData {
         Ok(self.revision)
     }
 
-    fn reserve(&mut self, session_id: String, frame: PresenterFrame) -> NativeResult<()> {
+    fn reserve(&mut self, session_id: String, initial: InitialPresentation) -> NativeResult<()> {
         if self.owner_destroyed {
             return Err(NativeError::Cancelled("The main window closed".into()));
         }
         if !matches!(self.window, PresenterWindow::Closed) {
             return Err(NativeError::PresenterBusy);
         }
+        let (mode, frame) = match initial {
+            InitialPresentation::Ordinary(frame) => (PresenterMode::Ordinary, frame),
+            InitialPresentation::Private => (
+                PresenterMode::PrivacyPreview,
+                PresenterFrame::privacy_preview(),
+            ),
+        };
         self.window = PresenterWindow::Opening(Presentation {
             session_id,
+            mode,
             snapshot: PresenterSnapshot {
                 revision: self.next_revision()?,
                 frame,
@@ -162,18 +204,87 @@ impl PresenterData {
         session_id: &str,
         frame: PresenterFrame,
     ) -> NativeResult<Option<FrameUpdate>> {
-        if !matches!(&self.window, PresenterWindow::Open(p) if p.session_id == session_id) {
-            return Ok(None);
+        match &self.window {
+            PresenterWindow::Open(p) if p.session_id == session_id => {
+                if p.mode == PresenterMode::PrivacyPreview {
+                    return Err(NativeError::PermissionDenied(
+                        "Verify the meeting's share preview before showing real content.".into(),
+                    ));
+                }
+            }
+            _ => return Ok(None),
         }
 
         let revision = self.next_revision()?;
-        Ok(self.active().map(|presentation| {
-            presentation.snapshot = PresenterSnapshot { revision, frame };
-            FrameUpdate {
-                notice: PresenterNotice { revision },
-                channel: presentation.notification(),
+        Ok(self
+            .active()
+            .map(|presentation| presentation.replace_frame(revision, frame)))
+    }
+
+    fn refresh_ordinary(
+        &mut self,
+        session_id: &str,
+        frame: PresenterFrame,
+    ) -> NativeResult<FrameUpdate> {
+        if !matches!(&self.window, PresenterWindow::Open(p) if p.mode == PresenterMode::Ordinary) {
+            return Err(NativeError::PresenterBusy);
+        }
+        self.update(session_id, frame)?
+            .ok_or(NativeError::PresenterBusy)
+    }
+
+    fn privacy_preview_revision(
+        &self,
+        session_id: &str,
+        expected: Option<u64>,
+    ) -> NativeResult<u64> {
+        if let PresenterWindow::Open(p) = &self.window {
+            if p.session_id == session_id
+                && p.mode == PresenterMode::PrivacyPreview
+                && expected.is_none_or(|revision| revision == p.snapshot.revision)
+            {
+                return Ok(p.snapshot.revision);
             }
-        }))
+        }
+        Err(NativeError::PermissionDenied(
+            "The Presenter privacy preview is no longer current. Check it again.".into(),
+        ))
+    }
+
+    fn verify_privacy(
+        &mut self,
+        session_id: &str,
+        preview_revision: u64,
+    ) -> NativeResult<FrameUpdate> {
+        self.privacy_preview_revision(session_id, Some(preview_revision))?;
+        let revision = self.next_revision()?;
+        self.active()
+            .map(|p| {
+                p.mode = PresenterMode::PrivacyVerified;
+                p.replace_frame(revision, PresenterFrame::default())
+            })
+            .ok_or(NativeError::PresenterBusy)
+    }
+
+    fn redact(&mut self, session_id: &str) -> NativeResult<FrameUpdate> {
+        let PresenterWindow::Open(p) = &self.window else {
+            return Err(NativeError::PresenterBusy);
+        };
+        if p.session_id != session_id || p.mode == PresenterMode::Ordinary {
+            return Err(NativeError::PermissionDenied(
+                "No private Presenter window is open for this session.".into(),
+            ));
+        }
+        let revision = self.next_revision()?;
+        self.active()
+            .map(|p| {
+                p.mode = PresenterMode::PrivacyPreview;
+                if let Some(subscriber) = &mut p.subscriber {
+                    subscriber.pending = false;
+                }
+                p.replace_frame(revision, PresenterFrame::privacy_preview())
+            })
+            .ok_or(NativeError::PresenterBusy)
     }
 
     fn pull_snapshot(&mut self) -> Option<PresenterSnapshot> {
@@ -302,19 +413,26 @@ pub(crate) async fn presenter_open(
     let _command = state.commands.lock().await;
 
     if let Some(window) = app.get_webview_window(PRESENTER) {
-        let update = state
-            .data()
-            .update(&session_id, frame)?
-            .ok_or(NativeError::PresenterBusy)?;
+        let update = state.data().refresh_ordinary(&session_id, frame)?;
         send_notice(update.notice, update.channel)?;
         // Focus is a normal activation request. The window manager decides whether to grant it.
         let _ = window.set_focus();
         return Ok(());
     }
 
-    state.data().reserve(session_id, frame)?;
+    state
+        .data()
+        .reserve(session_id, InitialPresentation::Ordinary(frame))?;
+    create_presenter(&app, &state, None)
+}
+
+fn create_presenter(
+    app: &AppHandle,
+    state: &PresenterState,
+    privacy: Option<PresenterPrivacyCapability>,
+) -> NativeResult<()> {
     let presenter =
-        WebviewWindow::builder(&app, PRESENTER, WebviewUrl::App("presenter.html".into()))
+        WebviewWindow::builder(app, PRESENTER, WebviewUrl::App("presenter.html".into()))
             .title("Jugaad AI Presenter")
             .inner_size(880.0, 620.0)
             .min_inner_size(480.0, 360.0)
@@ -330,12 +448,87 @@ pub(crate) async fn presenter_open(
         }
     };
 
+    if let Some(privacy) = privacy {
+        if let Err(error) = privacy.prepare(&window) {
+            let subscriber = state.data().begin_close(None);
+            notify_close(state, subscriber);
+            let _ = close_window(&window);
+            return Err(error);
+        }
+    }
     // The owner can be destroyed or reload while the runtime is creating this window.
     if !state.data().opened() {
         close_window(&window)?;
         return Err(NativeError::Cancelled("The presenter was closed".into()));
     }
     Ok(())
+}
+
+#[tauri::command]
+pub(crate) fn presenter_privacy_capability(
+    caller: WebviewWindow,
+) -> NativeResult<PresenterPrivacyCapability> {
+    require_caller(caller.label(), OWNER)?;
+    Ok(privacy::capability())
+}
+
+#[tauri::command]
+pub(crate) async fn presenter_open_private(
+    app: AppHandle,
+    caller: WebviewWindow,
+    state: State<'_, PresenterState>,
+    session_id: String,
+    organizer_approved: bool,
+) -> NativeResult<PresenterPrivacyCapability> {
+    require_caller(caller.label(), OWNER)?;
+    validate_session_id(&session_id)?;
+    let capability = privacy::capability().require_approval(organizer_approved)?;
+    let _command = state.commands.lock().await;
+    if app.get_webview_window(PRESENTER).is_some() {
+        return Err(NativeError::PresenterBusy);
+    }
+    state
+        .data()
+        .reserve(session_id, InitialPresentation::Private)?;
+    create_presenter(&app, &state, Some(capability))?;
+    Ok(capability)
+}
+
+#[tauri::command]
+pub(crate) async fn presenter_verify_privacy(
+    app: AppHandle,
+    caller: WebviewWindow,
+    state: State<'_, PresenterState>,
+    session_id: String,
+) -> NativeResult<()> {
+    require_caller(caller.label(), OWNER)?;
+    validate_session_id(&session_id)?;
+    let preview_revision = state.data().privacy_preview_revision(&session_id, None)?;
+    let _command = state.commands.lock().await;
+    state
+        .data()
+        .privacy_preview_revision(&session_id, Some(preview_revision))?;
+    let window = app
+        .get_webview_window(PRESENTER)
+        .ok_or_else(|| NativeError::Cancelled("The Presenter window closed.".into()))?;
+    // The caller attests that the actual meeting preview excluded the sample frame.
+    // Keep data redacted if the Windows setting cannot be reapplied.
+    privacy::capability().prepare(&window)?;
+    let update = state.data().verify_privacy(&session_id, preview_revision)?;
+    send_notice(update.notice, update.channel)
+}
+
+#[tauri::command]
+pub(crate) async fn presenter_redact(
+    caller: WebviewWindow,
+    state: State<'_, PresenterState>,
+    session_id: String,
+) -> NativeResult<()> {
+    require_caller(caller.label(), OWNER)?;
+    validate_session_id(&session_id)?;
+    let _command = state.commands.lock().await;
+    let update = state.data().redact(&session_id)?;
+    send_notice(update.notice, update.channel)
 }
 
 #[tauri::command]
@@ -476,14 +669,18 @@ mod tests {
         }
     }
 
+    fn ordinary(question: &str) -> InitialPresentation {
+        InitialPresentation::Ordinary(frame(question))
+    }
+
     #[test]
     fn lifecycle_rejects_stale_updates_and_clears_before_native_close() {
         let mut data = PresenterData::default();
         assert!(data.pull_snapshot().is_none());
-        data.reserve("first".into(), frame("First question"))
+        data.reserve("first".into(), ordinary("First question"))
             .unwrap();
         assert_eq!(data.pull_snapshot().unwrap().revision, 1);
-        assert!(data.reserve("other".into(), frame("Other")).is_err());
+        assert!(data.reserve("other".into(), ordinary("Other")).is_err());
         assert!(data.opened());
         assert!(data.update("other", frame("Stale")).unwrap().is_none());
         data.begin_close(Some("other"));
@@ -499,30 +696,31 @@ mod tests {
         assert!(!data.is_closing(Some("other")));
         assert!(data.pull_snapshot().is_none());
         assert!(data.update("first", frame("Stale")).unwrap().is_none());
-        assert!(data.reserve("next".into(), frame("Too early")).is_err());
+        assert!(data.reserve("next".into(), ordinary("Too early")).is_err());
         assert!(data.take_presentation(PresenterWindow::Closed).is_none());
 
-        data.reserve("next".into(), frame("Next question")).unwrap();
+        data.reserve("next".into(), ordinary("Next question"))
+            .unwrap();
         assert_eq!(data.pull_snapshot().unwrap().revision, 3);
     }
 
     #[test]
     fn owner_close_cancels_pending_window_creation() {
         let mut data = PresenterData::default();
-        data.reserve("first".into(), frame("First question"))
+        data.reserve("first".into(), ordinary("First question"))
             .unwrap();
         data.owner_destroyed = true;
         data.begin_close(None);
         assert!(!data.opened());
         assert!(data.pull_snapshot().is_none());
         assert!(data.take_presentation(PresenterWindow::Closed).is_none());
-        assert!(data.reserve("next".into(), frame("Stale")).is_err());
+        assert!(data.reserve("next".into(), ordinary("Stale")).is_err());
     }
 
     #[test]
     fn notifications_coalesce_until_reader_pulls_latest_frame() {
         let mut data = PresenterData::default();
-        data.reserve("session".into(), frame("Initial")).unwrap();
+        data.reserve("session".into(), ordinary("Initial")).unwrap();
         assert!(data.opened());
         data.active().unwrap().subscriber = Some(Subscriber {
             channel: Channel::new(|_| Ok(())),
@@ -560,6 +758,91 @@ mod tests {
         }))
         .is_err());
         assert!(serde_json::from_value::<AnswerStatus>(json!("draft")).is_err());
+    }
+
+    #[test]
+    fn private_frames_require_matching_verification_and_ordinary_open_cannot_bypass_it() {
+        let mut data = PresenterData::default();
+        data.reserve("private".into(), InitialPresentation::Private)
+            .unwrap();
+        assert!(data.privacy_preview_revision("private", None).is_err());
+        assert!(data.opened());
+        assert!(data.privacy_preview_revision("wrong", None).is_err());
+        assert!(data.update("private", frame("Real question")).is_err());
+        assert!(data
+            .refresh_ordinary("private", frame("Real question"))
+            .is_err());
+        let preview = data.pull_snapshot().unwrap();
+        assert_eq!(preview.frame.question.as_deref(), Some(PRIVACY_PREVIEW));
+        assert!(preview.frame.answer.is_none());
+
+        data.verify_privacy("private", preview.revision).unwrap();
+        let verified = data.pull_snapshot().unwrap();
+        assert!(verified.revision > preview.revision);
+        assert!(verified.frame.question.is_none());
+        assert!(data
+            .refresh_ordinary("private", frame("Other question"))
+            .is_err());
+        assert!(data
+            .update("private", frame("Real question"))
+            .unwrap()
+            .is_some());
+        let real = data.pull_snapshot().unwrap();
+        assert!(real.revision > preview.revision);
+        assert_eq!(real.frame.question.as_deref(), Some("Real question"));
+    }
+
+    #[test]
+    fn redaction_discards_private_content_and_requires_rechecking() {
+        let mut data = PresenterData::default();
+        data.reserve("private".into(), InitialPresentation::Private)
+            .unwrap();
+        assert!(data.opened());
+        let preview = data.pull_snapshot().unwrap();
+        data.verify_privacy("private", preview.revision).unwrap();
+        data.active().unwrap().subscriber = Some(Subscriber {
+            channel: Channel::new(|_| Ok(())),
+            pending: false,
+        });
+        let published = data
+            .update("private", frame("Real question"))
+            .unwrap()
+            .unwrap();
+        assert!(data.redact("wrong").is_err());
+        let redacted = data.redact("private").unwrap();
+        assert!(redacted.notice.revision > published.notice.revision);
+        assert!(redacted.channel.is_some());
+        assert_eq!(
+            data.pull_snapshot().unwrap().frame.question.as_deref(),
+            Some(PRIVACY_PREVIEW)
+        );
+        assert!(data.update("private", frame("Real question")).is_err());
+        assert!(data.verify_privacy("private", preview.revision).is_err());
+        data.verify_privacy("private", redacted.notice.revision)
+            .unwrap();
+
+        data.begin_close(Some("private"));
+        assert!(data.pull_snapshot().is_none());
+        assert!(data.privacy_preview_revision("private", None).is_err());
+        assert!(data.take_presentation(PresenterWindow::Closed).is_none());
+        data.reserve("private".into(), InitialPresentation::Private)
+            .unwrap();
+        assert!(data.opened());
+        assert!(data.update("private", frame("Real question")).is_err());
+    }
+
+    #[test]
+    fn ordinary_presenter_rejects_private_only_commands() {
+        let mut data = PresenterData::default();
+        data.reserve("ordinary".into(), ordinary("Question"))
+            .unwrap();
+        assert!(data.opened());
+        assert!(data.privacy_preview_revision("ordinary", None).is_err());
+        assert!(data.redact("ordinary").is_err());
+        assert!(data
+            .update("ordinary", frame("New question"))
+            .unwrap()
+            .is_some());
     }
 
     #[test]
@@ -603,7 +886,15 @@ mod tests {
         assert_eq!(child["windows"], json!([PRESENTER]));
         let owner_permissions = owner["permissions"].as_array().unwrap();
         let child_permissions = child["permissions"].as_array().unwrap();
-        for command in ["open", "update", "close"] {
+        for command in [
+            "open",
+            "update",
+            "close",
+            "privacy-capability",
+            "open-private",
+            "verify-privacy",
+            "redact",
+        ] {
             let permission = json!(format!("allow-presenter-{command}"));
             assert!(owner_permissions.contains(&permission));
             assert!(!child_permissions.contains(&permission));

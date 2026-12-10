@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-presenter-privacy-capability"
+description = "Enables the presenter_privacy_capability command without any pre-configured scope."
+commands.allow = ["presenter_privacy_capability"]
+
+[[permission]]
+identifier = "deny-presenter-privacy-capability"
+description = "Denies the presenter_privacy_capability command without any pre-configured scope."
+commands.deny = ["presenter_privacy_capability"]

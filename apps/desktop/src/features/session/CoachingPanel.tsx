@@ -18,6 +18,7 @@ import { usePrefs } from "../../store/prefs";
 import { useSession } from "../../store/session";
 import { currentAnswerFor, type AnswerView } from "../../store/sessionReducer";
 import { STYLE_OPTIONS } from "./labels";
+import { RunCodeProvider } from "./RunCode";
 
 const FAILURE_TITLES: Partial<Record<string, string>> = {
   quota_exhausted: "Usage quota reached",
@@ -230,9 +231,16 @@ function AnswerBody({ q, answer }: { q: QuestionDetected; answer: AnswerView | n
   );
 }
 
-export function CoachingPanel() {
+export function CoachingPanel({
+  sessionId,
+  answersRedacted,
+}: {
+  sessionId: string;
+  answersRedacted: boolean;
+}) {
   const view = useSession((s) => s.view);
   const setActive = useSession((s) => s.setActiveQuestion);
+  const ask = useSession((s) => s.ask);
   const cancel = useSession((s) => s.cancel);
   const notices = view?.notices ?? [];
   const { transcriptCollapsed, toggleTranscript } = usePrefs();
@@ -301,6 +309,13 @@ export function CoachingPanel() {
           {announce}
         </div>
         <div className="flex-1 overflow-y-auto p-5">
+          {answersRedacted ? (
+            <div className="mb-4">
+              <Banner tone="info" title="AI coaching answers redacted">
+                Use Presenter privacy controls to review or restore answers.
+              </Banner>
+            </div>
+          ) : null}
           {lastNotice ? (
             <div className="mb-4" aria-live="polite">
               <Banner
@@ -317,14 +332,34 @@ export function CoachingPanel() {
                 Current question
               </p>
               <h3 className="mt-1 text-lg font-semibold leading-snug">{active.text}</h3>
-              <div className="mt-4">
-                <AnswerBody q={active} answer={answer} />
-              </div>
+              {answersRedacted ? (
+                <div className="mt-4">
+                  {answer?.status === "streaming" ? (
+                    <Button size="sm" onClick={() => cancel(answer.questionId, answer.revision)}>
+                      <Square className="h-3 w-3" aria-hidden /> Stop generating
+                    </Button>
+                  ) : (
+                    <Button size="sm" onClick={() => ask(active.text, null, active.question_id)}>
+                      {answer ? "Regenerate answer" : "Answer this"}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4">
+                  <RunCodeProvider sessionId={sessionId}>
+                    <AnswerBody q={active} answer={answer} />
+                  </RunCodeProvider>
+                </div>
+              )}
             </article>
           ) : (
             <EmptyState
               title="Ask anything about the interview"
-              body="Type a question below, or start the simulated interviewer. Answers stream here with sources from your documents."
+              body={
+                answersRedacted
+                  ? "Type or select a question. Open Presenter privacy controls to review answers."
+                  : "Type a question below, or start the simulated interviewer. Answers stream here with sources from your documents."
+              }
             />
           )}
         </div>

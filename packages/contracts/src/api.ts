@@ -91,6 +91,7 @@ export const ConsentState = z.object({
   consented_at: z.string(),
   sources: z.array(AudioSource),
   screen_snapshots: z.boolean(),
+  presenter_privacy: z.boolean().default(false),
 });
 
 export const SessionOut = z.object({
@@ -145,6 +146,7 @@ export interface ConsentRequest {
   participants_consent: boolean;
   sources: ("mic" | "system")[];
   screen_snapshots: boolean;
+  presenter_privacy?: boolean;
 }
 
 export const ConnectTicket = z.object({

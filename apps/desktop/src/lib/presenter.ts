@@ -18,6 +18,11 @@ export interface PresenterSnapshot {
   frame: PresenterFrame;
 }
 
+export interface PresenterPrivacyCapability {
+  support: "native" | "manual" | "unsupported";
+  reason: string;
+}
+
 interface PresenterClosed {
   session_id: string;
 }
@@ -75,6 +80,21 @@ export async function onPresenterUpdate(
 
 export const presenterOpen = (sessionId: string, frame: PresenterFrame) =>
   invoke<null>("presenter_open", { sessionId, frame });
+
+export const presenterPrivacyCapability = () =>
+  invoke<PresenterPrivacyCapability>("presenter_privacy_capability");
+
+export const presenterOpenPrivate = (sessionId: string) =>
+  invoke<PresenterPrivacyCapability>("presenter_open_private", {
+    sessionId,
+    organizerApproved: true,
+  });
+
+export const presenterVerifyPrivacy = (sessionId: string) =>
+  invoke<null>("presenter_verify_privacy", { sessionId });
+
+export const presenterRedact = (sessionId: string) =>
+  invoke<null>("presenter_redact", { sessionId });
 
 export const presenterUpdate = (sessionId: string, frame: PresenterFrame) =>
   invoke<boolean>("presenter_update", { sessionId, frame });

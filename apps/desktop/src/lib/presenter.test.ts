@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { onPresenterUpdate, type PresenterSnapshot } from "./presenter";
+import {
+  onPresenterUpdate,
+  presenterOpenPrivate,
+  presenterPrivacyCapability,
+  presenterRedact,
+  presenterVerifyPrivacy,
+  type PresenterSnapshot,
+} from "./presenter";
 
 const invoke = vi.hoisted(() => vi.fn());
 
@@ -71,4 +78,21 @@ describe("presenter snapshot channel", () => {
     });
     unsubscribe();
   });
+});
+
+it("opens and verifies the private window without passing coaching content to IPC", async () => {
+  const capability = { support: "manual", reason: "Verify the share preview." };
+  invoke.mockReset().mockResolvedValue(capability);
+
+  await expect(presenterPrivacyCapability()).resolves.toEqual(capability);
+  await expect(presenterOpenPrivate("session")).resolves.toEqual(capability);
+  await presenterVerifyPrivacy("session");
+  await presenterRedact("session");
+
+  expect(invoke.mock.calls).toEqual([
+    ["presenter_privacy_capability"],
+    ["presenter_open_private", { sessionId: "session", organizerApproved: true }],
+    ["presenter_verify_privacy", { sessionId: "session" }],
+    ["presenter_redact", { sessionId: "session" }],
+  ]);
 });

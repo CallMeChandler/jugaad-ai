@@ -86,3 +86,11 @@ Run them as a person at the machine, never through remote automation that could 
 4. Close and reopen the companion. End the session with it open and confirm the companion closes. Repeat by closing the main window.
 
 On Windows and macOS, test the companion and a meeting app’s normal monitor or window selection. The virtual screen procedure is specific to KDE Plasma Wayland. Record the OS, compositor, capture app and selected source in [STATUS.md](STATUS.md).
+
+## Same-display Presenter privacy
+
+1. Use a mock authorized-live session and synthetic questions in a private test call. Check that the dedicated privacy flow requires the separate organiser attestation.
+2. Open the privacy preview and confirm that its test card is visible locally. Check that the main session displays its ordinary capture controls and no generated answer content.
+3. With the physical display selected, inspect the audience view. Check that other screen content is present before checking for the test card. Repeat for each supported OS, compositor, meeting app and capture method.
+4. Confirm the preview in Jugaad and request a mock answer. Check that the local Presenter shows it and that the audience view contains no answer. Repeat after redacting, closing Presenter, and ending the session. Restoring ordinary answer display requires a deliberate user action.
+5. Exercise an unsupported capture path with the synthetic card. It should remain possible to stop the privacy flow while keeping the answers redacted.

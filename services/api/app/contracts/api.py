@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, StrictBool, field_validator, model_validator
 
 from app.contracts.common import (
     AnswerLength,
@@ -124,6 +124,8 @@ class ConsentRequest(Strict):
     participants_consent: bool = False
     sources: list[AudioSource] = Field(default_factory=list, max_length=3)
     screen_snapshots: bool = False
+    # Separate attestation that the organizer and sharing rules permit the Presenter omission.
+    presenter_privacy: StrictBool = False
 
     @model_validator(mode="after")
     def _unique_sources(self) -> ConsentRequest:
@@ -137,6 +139,7 @@ class ConsentState(Strict):
     consented_at: datetime
     sources: list[AudioSource]
     screen_snapshots: bool
+    presenter_privacy: bool = False
 
 
 class SessionOut(Strict):

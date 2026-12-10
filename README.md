@@ -2,9 +2,11 @@
 
 An interview-first desktop copilot and mock-interview platform. It is for practice, and for live technical calls where the interviewer explicitly permits AI assistance and everyone consents to capture.
 
-It is **visible by design**. There is no stealth mode, capture exclusion, proctoring bypass, auto-typing or covert recording.
+Jugaad uses ordinary desktop windows and visible capture controls. Its use policy prohibits proctoring bypass, auto-typing and covert recording.
 
 For an authorized presentation, open **Presenter view** from a desktop session to read the selected answer in a separate window. Keep both Jugaad windows on the unshared display and select the presentation display in the meeting app. On KDE Plasma Wayland, the picker can create a virtual screen for the presentation. See the [Presenter view guide](docs/adr/0031-presenter-view.md).
+
+On supported capture paths, authorised live sessions can use same-display Presenter privacy with separate organiser approval. Use a synthetic preview to check the audience view before revealing answers. [Setup and platform limits](docs/adr/0031-presenter-view.md#verify-a-physical-display-share)
 
 > **Status: alpha.** Mock mode (the default) runs offline with deterministic fixtures and synthetic data, with no keys and no paid calls. A real mode (Deepgram speech-to-text plus OpenAI answers, behind an operator daily budget) is implemented and tested against local fakes, but **has not been run against the live providers yet**. Storage is in-memory by default; PostgreSQL storage is available and tested locally (see below). See [docs/STATUS.md](docs/STATUS.md) for exactly what is tested and what isn't.
 

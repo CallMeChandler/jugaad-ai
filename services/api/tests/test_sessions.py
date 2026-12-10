@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.contracts.common import CONSENT_VERSION
-from tests.conftest import ALICE, BOB, DEMO, consent, create_session
+from tests.conftest import ALICE, BOB, DEMO, consent, create_session, open_realtime
 
 
 def test_create_practice_session_ready_and_validated(client: TestClient) -> None:
@@ -27,9 +27,21 @@ def test_authorized_live_requires_both_attestations(client: TestClient) -> None:
     assert s["status"] == "created"
     r = client.post(f"/v1/sessions/{s['id']}/connect", headers=DEMO)
     assert r.status_code == 403 and r.json()["code"] == "consent_required"
-    r = consent(client, s["id"], organizer_permits_ai=True, participants_consent=False)
+    r = consent(
+        client,
+        s["id"],
+        organizer_permits_ai=True,
+        participants_consent=False,
+        presenter_privacy=True,
+    )
     assert r.status_code == 403
-    r = consent(client, s["id"], organizer_permits_ai=False, participants_consent=True)
+    r = consent(
+        client,
+        s["id"],
+        organizer_permits_ai=False,
+        participants_consent=True,
+        presenter_privacy=True,
+    )
     assert r.status_code == 403
     r = consent(
         client,
@@ -42,7 +54,49 @@ def test_authorized_live_requires_both_attestations(client: TestClient) -> None:
     body = r.json()
     assert body["status"] == "ready"
     assert body["consent"]["sources"] == ["mic", "system"]
+    assert body["consent"]["presenter_privacy"] is False
     assert client.post(f"/v1/sessions/{s['id']}/connect", headers=DEMO).status_code == 200
+
+
+def test_presenter_privacy_requires_authorized_live_and_a_boolean(client: TestClient) -> None:
+    practice = create_session(client)
+    live = create_session(client, mode="authorized_live")
+    attestations = {"organizer_permits_ai": True, "participants_consent": True}
+    forbidden = consent(client, practice["id"], **attestations, presenter_privacy=True)
+    assert forbidden.status_code == 403
+    assert forbidden.json()["code"] == "presenter_privacy_not_allowed"
+    invalid = consent(client, live["id"], **attestations, presenter_privacy="true")
+    assert invalid.status_code == 422
+    assert client.get(f"/v1/sessions/{live['id']}", headers=DEMO).json()["consent"] is None
+
+
+def test_presenter_privacy_consent_follows_session_lifecycle(client: TestClient) -> None:
+    s = create_session(client, mode="authorized_live")
+    path = f"/v1/sessions/{s['id']}"
+    attestations = {"organizer_permits_ai": True, "participants_consent": True}
+    approved = consent(client, s["id"], **attestations, presenter_privacy=True)
+    assert approved.status_code == 200
+    assert client.get(path, headers=DEMO).json()["consent"]["presenter_privacy"] is True
+
+    replaced = consent(client, s["id"], **attestations)
+    assert replaced.status_code == 200
+    assert replaced.json()["consent"]["presenter_privacy"] is False
+    assert consent(client, s["id"], **attestations, presenter_privacy=True).status_code == 200
+
+    cm, rt = open_realtime(client, s["id"])
+    with cm:
+        rt.send("session.start", {"sources": []})
+        rt.until(lambda m: m["type"] == "session.state" and m["payload"]["status"] == "running")
+        active = consent(client, s["id"], **attestations, presenter_privacy=False)
+        assert active.status_code == 409 and active.json()["code"] == "invalid_state"
+        rt.send("session.stop")
+        rt.until(lambda m: m["type"] == "session.state" and m["payload"]["status"] == "ended")
+
+    ended = client.get(path, headers=DEMO).json()
+    assert ended["status"] == "ended"
+    assert ended["consent"]["presenter_privacy"] is True
+    finished = consent(client, s["id"], **attestations, presenter_privacy=False)
+    assert finished.status_code == 409 and finished.json()["code"] == "session_ended"
 
 
 def test_consent_version_must_match(client: TestClient) -> None:

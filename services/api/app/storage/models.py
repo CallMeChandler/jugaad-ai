@@ -50,6 +50,7 @@ class ConsentRecord:
     screen_snapshots: bool
     organizer_permits_ai: bool
     participants_consent: bool
+    presenter_privacy: bool = False
 
 
 @dataclass(slots=True)

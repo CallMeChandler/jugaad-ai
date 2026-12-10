@@ -46,6 +46,7 @@ def to_out(record: SessionRecord, provider_mode: str) -> SessionOut:
             consented_at=record.consent.consented_at,
             sources=record.consent.sources,
             screen_snapshots=record.consent.screen_snapshots,
+            presenter_privacy=record.consent.presenter_privacy,
         )
         if record.consent
         else None
@@ -180,6 +181,7 @@ async def record_consent(
         screen_snapshots=body.screen_snapshots,
         organizer_permits_ai=body.organizer_permits_ai,
         participants_consent=body.participants_consent,
+        presenter_privacy=body.presenter_privacy,
     )
     if record.status == SessionStatus.CREATED:
         record.status = SessionStatus.READY

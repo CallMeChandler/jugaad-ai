@@ -103,8 +103,8 @@ export function PresenterWindow() {
         <header className="space-y-1">
           <h1 className="text-xl font-semibold">Presenter</h1>
           <p className="text-sm text-muted">
-            Use a separate display for Presenter and select what to share in your meeting app.
-            Screen sharing this display can include Presenter.
+            Check your meeting app’s audience preview before displaying answers. Screen sharing this
+            display can include Presenter.
           </p>
         </header>
         {feed.state === "loading" ? (

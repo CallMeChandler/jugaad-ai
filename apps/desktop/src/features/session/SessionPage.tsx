@@ -14,11 +14,15 @@ import { useNav } from "../../store/nav";
 import { useSession } from "../../store/session";
 import { ByokControl } from "./ByokControl";
 import { CoachingPanel } from "./CoachingPanel";
-import { RunCodeProvider } from "./RunCode";
 import { Composer } from "./Composer";
 import { modeLabel, sourceLabel, statusTone } from "./labels";
 import { PresenterControl } from "./PresenterControl";
-import { canPresentSession } from "./presenterSync";
+import {
+  canPresentPrivately,
+  canPresentSession,
+  readPresenterRedaction,
+  savePresenterRedaction,
+} from "./presenterSync";
 import { TranscriptPanel } from "./TranscriptPanel";
 import { usePrefs } from "../../store/prefs";
 import { useNativeCapture, type NativeCapture } from "./useNativeCapture";
@@ -202,9 +206,11 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
   const qc = useQueryClient();
   const { view, conn, connDetail, open, close, pause, resume, stop } = useSession();
   const collapsed = usePrefs((s) => s.transcriptCollapsed);
+  const [answersRedacted, setAnswersRedacted] = useState(() => readPresenterRedaction(sessionId));
   const session = useQuery({
     queryKey: ["session", sessionId],
     queryFn: () => api.getSession(sessionId),
+    refetchInterval: answersRedacted ? 5_000 : false,
   });
   const [startOpen, setStartOpen] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
@@ -220,6 +226,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       return api.endSession(sessionId);
     },
     onSuccess: () => {
+      savePresenterRedaction(sessionId, false);
       void qc.invalidateQueries({ queryKey: ["sessions"] });
       void qc.invalidateQueries({ queryKey: ["me"] });
       setConfirmEnd(false);
@@ -271,7 +278,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       </div>
     );
   }
-  if (session.isError || !session.data) {
+  if (!session.data || (session.isError && !answersRedacted)) {
     return (
       <div className="p-8">
         <Banner
@@ -290,6 +297,28 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
     !end.isPending &&
     !end.isSuccess &&
     canPresentSession(s, status, state?.mode);
+  const privateApproved =
+    showPresenter &&
+    !session.isError &&
+    conn === "open" &&
+    canPresentPrivately(s, status, state?.mode);
+
+  async function refreshPresenterApproval() {
+    const current = await session.refetch({ cancelRefetch: false });
+    const realtime = useSession.getState();
+    const live = realtime.view?.sessionId === sessionId ? realtime.view.state : null;
+    return (
+      current.isSuccess &&
+      realtime.conn === "open" &&
+      !!live &&
+      canPresentPrivately(current.data, live.status, live.mode)
+    );
+  }
+
+  function changeAnswersRedaction(redacted: boolean) {
+    savePresenterRedaction(sessionId, redacted);
+    setAnswersRedacted(redacted);
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -307,7 +336,16 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           </Badge>
         ) : null}
         {status !== "ended" ? <ByokControl sessionId={sessionId} /> : null}
-        {showPresenter ? <PresenterControl sessionId={sessionId} /> : null}
+        {showPresenter || answersRedacted ? (
+          <PresenterControl
+            sessionId={sessionId}
+            available={showPresenter}
+            privateApproved={privateApproved}
+            answersRedacted={answersRedacted}
+            onAnswersRedacted={changeAnswersRedaction}
+            refreshApproval={refreshPresenterApproval}
+          />
+        ) : null}
         <CaptureIndicator
           active={state?.capture_active ?? false}
           sources={state?.active_sources ?? []}
@@ -404,9 +442,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           </section>
         ) : null}
         <section aria-label="Coaching" className="flex min-w-0 flex-1 flex-col">
-          <RunCodeProvider sessionId={sessionId}>
-            <CoachingPanel />
-          </RunCodeProvider>
+          <CoachingPanel sessionId={sessionId} answersRedacted={answersRedacted} />
         </section>
       </div>
 

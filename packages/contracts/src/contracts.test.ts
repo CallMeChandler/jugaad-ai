@@ -92,7 +92,7 @@ describe("practice contracts agree with the Python engine output", () => {
   });
 });
 
-describe("M9–M11 REST contracts mirror the exported OpenAPI schemas", () => {
+describe("REST contracts mirror the exported OpenAPI schemas", () => {
   const openapi = JSON.parse(
     readFileSync(fileURLToPath(new URL("../schema/openapi.v1.json", import.meta.url)), "utf8"),
   ) as { components: { schemas: Record<string, { properties: Record<string, unknown> }> } };
@@ -110,10 +110,22 @@ describe("M9–M11 REST contracts mirror the exported OpenAPI schemas", () => {
     ["DocumentOut", api.DocumentOut],
     ["AccountDeleteRequest", api.AccountDeleteRequest],
     ["AccountDeleted", api.AccountDeleted],
+    ["ConsentState", api.ConsentState],
   ];
   it.each(pairs)("%s has the same fields", (name, schema) => {
     const pyFields = Object.keys(openapi.components.schemas[name]?.properties ?? {}).sort();
     expect(Object.keys(schema.shape).sort()).toEqual(pyFields);
+  });
+
+  it("fails closed on Presenter approval when an older server omits it", () => {
+    expect(
+      api.ConsentState.parse({
+        consent_version: "test",
+        consented_at: "2026-12-09T12:00:00Z",
+        sources: [],
+        screen_snapshots: false,
+      }).presenter_privacy,
+    ).toBe(false);
   });
 
   it("rejects non-GitHub evidence links and unsafe external URLs", () => {

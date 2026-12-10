@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-presenter-redact"
+description = "Enables the presenter_redact command without any pre-configured scope."
+commands.allow = ["presenter_redact"]
+
+[[permission]]
+identifier = "deny-presenter-redact"
+description = "Denies the presenter_redact command without any pre-configured scope."
+commands.deny = ["presenter_redact"]

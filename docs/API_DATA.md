@@ -10,7 +10,7 @@ Prefix `/v1`. JSON UTC timestamps, UUID identifiers, paginated lists, structured
 | GET /v1/me | User, preferences, entitlement and remaining quota |
 | GET/POST /v1/sessions | List own sessions / create with mode, role, company, language, profile IDs, retention |
 | GET /v1/sessions/{id} | Metadata and current state; content only if retained |
-| POST /v1/sessions/{id}/consent | Explicit authorization and source permissions, capture state |
+| POST /v1/sessions/{id}/consent | Explicit authorization, source permissions and capture state. The optional `presenter_privacy` attestation defaults to false and applies to authorized live sessions only. |
 | POST /v1/sessions/{id}/connect | Short-lived one-use socket ticket |
 | POST /v1/sessions/{id}/end | Idempotent end, stop capture and reconcile usage |
 | DELETE /v1/sessions/{id} | Delete own content and schedule object/index cleanup |

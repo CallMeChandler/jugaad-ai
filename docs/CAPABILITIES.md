@@ -17,6 +17,7 @@ Last updated 2026-12-09. Evidence lives in `docs/STATUS.md` and `docs/HARDWARE_T
 | Screenshots you choose and preview | Linux **Partial** | Tested via a fake portal on a private bus. File/paste works everywhere. |
 | Live sessions with consent and organiser permission | **Verified (gating)** | E2E checks both attestations. Restricted assessments are preparation-only. |
 | Presenter view for practice and authorized live coaching | **Verified on Linux (mock session, manual)** | Automated unit/component tests; Wayland and XWayland companion smoke tests were run manually (harness not in the repository). KDE virtual screen sharing uses the meeting app’s picker. Real meeting-app capture and the Windows and macOS companion are unverified. |
+| Same-display Presenter privacy for separately authorized live sessions | **Built, audience capture unverified** | Windows uses native window affinity on supported releases. KDE Plasma Wayland uses a user-controlled compositor setting. Real answers stay redacted until the presenter checks the audience feed with a synthetic card. [Platform limits](adr/0031-presenter-view.md#verify-a-physical-display-share) |
 | Session history, saving opt-in, retention, export, delete | **Verified** | API tests on memory and Postgres; web and desktop UI. |
 | Whole-account export and deletion | **Verified** | `test_account.py`, the repository test on Postgres, web E2E. |
 | Code runs in a sandbox (Python, JS, C++, Java) | **Verified on this Linux host, local/test only** | 16-check isolation self-test; 21 runner tests. **Not offered in hosted environments** until independently reviewed. Linux x86_64 only. |
@@ -32,7 +33,7 @@ Last updated 2026-12-09. Evidence lives in `docs/STATUS.md` and `docs/HARDWARE_T
 ## Standing limitations (publish alongside any release)
 
 **What Jugaad is not**
-- Jugaad is an ordinary, visible app. It does not hide from screen sharing or monitoring and makes no undetectability claim.
+- Jugaad uses ordinary desktop windows and visible capture controls. Same-display privacy applies to the dedicated Presenter window under the approved rules. [Same-display privacy policy](adr/0031-presenter-view.md#same-display-privacy-policy)
 - No automatic typing, submission or code execution. Code runs only when you press Run.
 
 **AI behaviour**

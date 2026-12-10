@@ -2249,6 +2249,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+ "windows",
  "zbus 6.6.0",
 ]
 
