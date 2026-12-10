@@ -64,6 +64,7 @@ enum AnswerStatus {
 pub(crate) struct PresenterSnapshot {
     revision: u64,
     frame: PresenterFrame,
+    privacy_preview: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -107,7 +108,11 @@ struct Presentation {
 
 impl Presentation {
     fn replace_frame(&mut self, revision: u64, frame: PresenterFrame) -> FrameUpdate {
-        self.snapshot = PresenterSnapshot { revision, frame };
+        self.snapshot = PresenterSnapshot {
+            revision,
+            frame,
+            privacy_preview: self.mode == PresenterMode::PrivacyPreview,
+        };
         FrameUpdate {
             notice: PresenterNotice { revision },
             channel: self.notification(),
@@ -180,6 +185,7 @@ impl PresenterData {
             snapshot: PresenterSnapshot {
                 revision: self.next_revision()?,
                 frame,
+                privacy_preview: mode == PresenterMode::PrivacyPreview,
             },
             subscriber: None,
         });
@@ -751,10 +757,22 @@ mod tests {
             }
         });
         let frame: PresenterFrame = serde_json::from_value(source.clone()).unwrap();
-        let wire = serde_json::to_value(PresenterSnapshot { revision: 7, frame }).unwrap();
-        assert_eq!(wire, json!({ "revision": 7, "frame": source }));
+        let wire = serde_json::to_value(PresenterSnapshot {
+            revision: 7,
+            frame,
+            privacy_preview: false,
+        })
+        .unwrap();
+        assert_eq!(
+            wire,
+            json!({ "revision": 7, "frame": source, "privacy_preview": false })
+        );
         assert!(serde_json::from_value::<PresenterFrame>(json!({
             "question": null, "answer": null, "transcript": "Not part of a presentation"
+        }))
+        .is_err());
+        assert!(serde_json::from_value::<PresenterFrame>(json!({
+            "question": null, "answer": null, "privacy_preview": true
         }))
         .is_err());
         assert!(serde_json::from_value::<AnswerStatus>(json!("draft")).is_err());
@@ -775,11 +793,16 @@ mod tests {
         let preview = data.pull_snapshot().unwrap();
         assert_eq!(preview.frame.question.as_deref(), Some(PRIVACY_PREVIEW));
         assert!(preview.frame.answer.is_none());
+        assert_eq!(
+            serde_json::to_value(&preview).unwrap()["privacy_preview"],
+            json!(true)
+        );
 
         data.verify_privacy("private", preview.revision).unwrap();
         let verified = data.pull_snapshot().unwrap();
         assert!(verified.revision > preview.revision);
         assert!(verified.frame.question.is_none());
+        assert!(!verified.privacy_preview);
         assert!(data
             .refresh_ordinary("private", frame("Other question"))
             .is_err());
@@ -790,6 +813,7 @@ mod tests {
         let real = data.pull_snapshot().unwrap();
         assert!(real.revision > preview.revision);
         assert_eq!(real.frame.question.as_deref(), Some("Real question"));
+        assert!(!real.privacy_preview);
     }
 
     #[test]
@@ -812,10 +836,12 @@ mod tests {
         let redacted = data.redact("private").unwrap();
         assert!(redacted.notice.revision > published.notice.revision);
         assert!(redacted.channel.is_some());
+        let redacted_snapshot = data.pull_snapshot().unwrap();
         assert_eq!(
-            data.pull_snapshot().unwrap().frame.question.as_deref(),
+            redacted_snapshot.frame.question.as_deref(),
             Some(PRIVACY_PREVIEW)
         );
+        assert!(redacted_snapshot.privacy_preview);
         assert!(data.update("private", frame("Real question")).is_err());
         assert!(data.verify_privacy("private", preview.revision).is_err());
         data.verify_privacy("private", redacted.notice.revision)
@@ -837,12 +863,14 @@ mod tests {
         data.reserve("ordinary".into(), ordinary("Question"))
             .unwrap();
         assert!(data.opened());
+        assert!(!data.pull_snapshot().unwrap().privacy_preview);
         assert!(data.privacy_preview_revision("ordinary", None).is_err());
         assert!(data.redact("ordinary").is_err());
         assert!(data
-            .update("ordinary", frame("New question"))
+            .update("ordinary", frame(PRIVACY_PREVIEW))
             .unwrap()
             .is_some());
+        assert!(!data.pull_snapshot().unwrap().privacy_preview);
     }
 
     #[test]

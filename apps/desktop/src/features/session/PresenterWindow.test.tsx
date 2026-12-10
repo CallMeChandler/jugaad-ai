@@ -63,6 +63,31 @@ describe("Presenter window", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("renders a standalone privacy test marker and clears a previous answer on retest", async () => {
+    const preview: PresenterSnapshot = {
+      revision: 1,
+      privacy_preview: true,
+      frame: { question: "Presenter visibility test", answer: null },
+    };
+    vi.mocked(presenterSnapshot).mockResolvedValue(preview);
+    render(<PresenterWindow />);
+    expect(await screen.findByRole("heading", { name: "Presenter visibility test" })).toBeVisible();
+    expect(screen.getByText(/If you see this card on your phone/)).toHaveTextContent(
+      "Keep answers redacted.",
+    );
+    expect(screen.queryByRole("heading", { name: "Selected question" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Answer" })).toBeNull();
+    expect(screen.queryByText("Waiting for an answer.")).toBeNull();
+
+    act(() => emit(completed));
+    expect(screen.queryByRole("heading", { name: "Presenter visibility test" })).toBeNull();
+    expect(screen.getByText("bounded backoff")).toBeVisible();
+
+    act(() => emit({ ...preview, revision: 4 }));
+    expect(screen.getByRole("heading", { name: "Presenter visibility test" })).toBeVisible();
+    expect(screen.queryByText("bounded backoff")).toBeNull();
+  });
+
   it("shows streamed, completed, stopped and failed answers and marks simulated output", async () => {
     const answer = {
       markdown: "",

@@ -16,6 +16,7 @@ export interface PresenterFrame {
 export interface PresenterSnapshot {
   revision: number;
   frame: PresenterFrame;
+  privacy_preview?: boolean;
 }
 
 export interface PresenterPrivacyCapability {

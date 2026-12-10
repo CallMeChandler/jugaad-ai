@@ -11,7 +11,9 @@ import {
   type PresenterSnapshot,
 } from "../../lib/presenter";
 
-type Feed = { state: "loading" | "error" } | { state: "ready"; frame: PresenterFrame | null };
+type Feed =
+  | { state: "loading" | "error" | "privacy_preview" }
+  | { state: "ready"; frame: PresenterFrame | null };
 
 const ANSWER_STATUS = {
   streaming: { label: "Generating", tone: "info" },
@@ -60,7 +62,11 @@ export function PresenterWindow() {
     function receive(snapshot: PresenterSnapshot) {
       if (disposed || snapshot.revision <= revision) return;
       revision = snapshot.revision;
-      setFeed({ state: "ready", frame: snapshot.frame });
+      setFeed(
+        snapshot.privacy_preview
+          ? { state: "privacy_preview" }
+          : { state: "ready", frame: snapshot.frame },
+      );
     }
 
     function failRefresh() {
@@ -126,6 +132,14 @@ export function PresenterWindow() {
           >
             Retry or reopen Presenter from the session window.
           </Banner>
+        ) : feed.state === "privacy_preview" ? (
+          <Card role="status" className="space-y-3 border-warn/50 bg-warn/15 p-5 sm:p-8">
+            <h2 className="text-2xl font-semibold text-warn">Presenter visibility test</h2>
+            <p className="text-base">
+              If you see this card on your phone or in the audience view, this share includes
+              Presenter. Keep answers redacted.
+            </p>
+          </Card>
         ) : frame?.question ? (
           <>
             <Card className="space-y-1 p-4 [overflow-wrap:anywhere] sm:p-5">

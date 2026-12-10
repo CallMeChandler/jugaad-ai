@@ -150,6 +150,7 @@ describe("PresenterControl instructions", () => {
   it("gives general sharing guidance and no KDE steps outside KDE", async () => {
     desktop = "gnome";
     await openDialog();
+    expect(screen.getByRole("button", { name: "Open ordinary Presenter" })).toBeVisible();
     expect(screen.getByText("Choose what your meeting shares")).toBeInTheDocument();
     expect(screen.getByText(/shows Presenter to everyone in the meeting/)).toBeInTheDocument();
     expect(screen.queryByText(/Share virtual screen/)).toBeNull();
@@ -246,6 +247,71 @@ describe("PresenterControl instructions", () => {
     expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Restore answers in main window" }));
     expect(screen.getByText("Real coaching answer in main window")).toBeInTheDocument();
+  });
+
+  it("keeps answers redacted when the audience sees the test or visibility is uncertain", async () => {
+    const { user } = await openDialog(true);
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    const confirm = screen.getByRole("checkbox", { name: /^The organizer still approves/ });
+    const show = screen.getByRole("button", { name: "Confirm preview and show answers" });
+    await user.click(confirm);
+    expect(show).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Test is visible or I’m unsure" }));
+    expect(screen.getByText("Answers remain redacted")).toBeVisible();
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    expect(confirm).not.toBeChecked();
+    expect(confirm).toBeDisabled();
+    expect(show).toBeDisabled();
+    expect(close).not.toHaveBeenCalled();
+    expect(refreshApproval).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Check again" }));
+    expect(confirm).toBeEnabled();
+    expect(show).toBeDisabled();
+  });
+
+  it("rejects a pending verification when the audience check is reported as failed", async () => {
+    let finishApproval!: (approved: boolean) => void;
+    refreshApproval.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishApproval = resolve;
+        }),
+    );
+    const { user } = await openDialog(true);
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    await user.click(screen.getByRole("checkbox", { name: /^The organizer still approves/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm preview and show answers" }));
+    await waitFor(() => expect(refreshApproval).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole("button", { name: "Test is visible or I’m unsure" }));
+    await act(async () => finishApproval(true));
+    expect(screen.getByText("Answers remain redacted")).toBeVisible();
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("closes Presenter if failure is reported just after native verification starts", async () => {
+    let finishVerification!: (verified: boolean) => void;
+    verify.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishVerification = resolve;
+        }),
+    );
+    const { user } = await openDialog(true);
+    await user.click(await screen.findByRole("button", { name: "Check same-display visibility" }));
+    await user.click(screen.getByRole("checkbox", { name: /^The organizer still approves/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm preview and show answers" }));
+    await waitFor(() => expect(verify).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole("button", { name: "Test is visible or I’m unsure" }));
+    await act(async () => finishVerification(true));
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Real coaching answer in main window")).toBeNull();
+    expect(screen.getByRole("button", { name: "Restore answers in main window" })).toBeVisible();
   });
 
   it("keeps main answers redacted when approval is withdrawn with a window open", async () => {

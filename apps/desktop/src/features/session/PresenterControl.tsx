@@ -70,9 +70,13 @@ export function PresenterControl({
   const native = isTauri();
   const connection = useRef<ReturnType<typeof connectPresenter> | null>(null);
   const approval = useRef(privateApproved);
+  const previewVersion = useRef(0);
+  const nativeVerificationVersion = useRef<number | null>(null);
   const [state, setState] = useState<PresenterState>({ phase: "connecting", error: null });
   const [openHelp, setOpenHelp] = useState(false);
-  const [previewConfirmed, setPreviewConfirmed] = useState(false);
+  const [previewCheck, setPreviewCheck] = useState<"unconfirmed" | "confirmed" | "failed">(
+    "unconfirmed",
+  );
   const platform = usePlatform();
   const kde = platform.data?.desktop === "kde";
   const capability = useQuery({
@@ -82,15 +86,20 @@ export function PresenterControl({
     retry: false,
   });
   const verify = useMutation({
-    mutationFn: async () => {
-      if (!(await refreshApproval())) {
+    mutationFn: async (version: number) => {
+      const approved = await refreshApproval();
+      if (version !== previewVersion.current) return false;
+      if (!approved) {
         connection.current?.closePrivate();
         throw new Error("Approval could not be confirmed. Answers remain redacted.");
       }
-      return connection.current?.verifyPrivacy();
+      const presenter = connection.current;
+      if (!presenter) return false;
+      nativeVerificationVersion.current = version;
+      return presenter.verifyPrivacy();
     },
-    onSuccess: (verified) => {
-      if (verified) setOpenHelp(false);
+    onSuccess: (verified, version) => {
+      if (verified && version === previewVersion.current) setOpenHelp(false);
     },
   });
 
@@ -133,17 +142,28 @@ export function PresenterControl({
 
   function startPrivate() {
     if (!canStartPrivate) return;
-    setPreviewConfirmed(false);
-    verify.reset();
+    resetPreviewCheck();
     // Commit removal of the main answer before requesting a private window from Rust.
     flushSync(() => onAnswersRedacted(true));
     void connection.current?.openPrivate();
   }
 
   function recheck() {
-    setPreviewConfirmed(false);
-    verify.reset();
+    resetPreviewCheck();
     void connection.current?.redactPrivacy();
+  }
+
+  function resetPreviewCheck(result: "unconfirmed" | "failed" = "unconfirmed") {
+    previewVersion.current += 1;
+    setPreviewCheck(result);
+    verify.reset();
+  }
+
+  function failPreviewCheck() {
+    const verificationStarted = nativeVerificationVersion.current === previewVersion.current;
+    resetPreviewCheck("failed");
+    // The native call can start just before React removes the previous preview controls.
+    if (verificationStarted) void connection.current?.close();
   }
 
   function redactAnswers() {
@@ -177,16 +197,12 @@ export function PresenterControl({
         description={
           answersRedacted
             ? "The main window shows your questions and capture controls. Its AI answers are redacted."
-            : "Open a separate read-only window with the selected question and AI answer. They are visible when you share the presenter window or its display."
+            : "Ordinary Presenter shows the selected question and AI answer in a separate window. A share that includes that window or its display can show the answers to your audience."
         }
         footer={
           native && !answersRedacted ? (
-            <Button
-              variant={presenterOpen ? "secondary" : "primary"}
-              onClick={() => void toggle()}
-              disabled={!canToggle}
-            >
-              {presenterOpen ? "Close presenter window" : "Open presenter window"}
+            <Button onClick={() => void toggle()} disabled={!canToggle}>
+              {presenterOpen ? "Close ordinary Presenter" : "Open ordinary Presenter"}
             </Button>
           ) : undefined
         }
@@ -194,10 +210,9 @@ export function PresenterControl({
         <div className="space-y-3 text-sm">
           {native ? (
             <>
-              {!answersRedacted ? <ShareSourceHelp kde={kde} /> : null}
               {state.error ? <Banner title="Presenter window">{state.error}</Banner> : null}
               {!answersRedacted && (state.phase === "closed" || state.phase === "connecting") ? (
-                <div className="space-y-3 border-t border-line pt-3">
+                <div className="space-y-3 border-b border-line pb-3">
                   <p className="font-medium">Same-display privacy</p>
                   {privateApproved ? (
                     capability.isPending ? (
@@ -232,7 +247,9 @@ export function PresenterControl({
                         </Badge>
                         <p className="text-muted">{capability.data.reason}</p>
                         {canStartPrivate ? (
-                          <Button onClick={startPrivate}>Check same-display visibility</Button>
+                          <Button variant="primary" onClick={startPrivate}>
+                            Check same-display visibility
+                          </Button>
                         ) : null}
                       </>
                     )
@@ -244,6 +261,7 @@ export function PresenterControl({
                   )}
                 </div>
               ) : null}
+              {!answersRedacted ? <ShareSourceHelp kde={kde} /> : null}
             </>
           ) : (
             <p className="text-muted">The presenter window is available in the desktop app.</p>
@@ -256,30 +274,57 @@ export function PresenterControl({
                 <>
                   <p className="font-medium">Verify the audience preview</p>
                   {state.privacy?.support === "manual" ? (
-                    <p className="text-muted">
-                      In Presenter’s title-bar menu, open <b>More Actions</b> and select{" "}
-                      <b>Hide from Screenshots and Screen Recordings</b> (called{" "}
-                      <b>Hide from Screencast</b> on Plasma 6.6).
-                    </p>
+                    <ol className="list-decimal space-y-2 pl-5 text-muted">
+                      <li>In the meeting app, start sharing the intended physical display.</li>
+                      <li>
+                        Right-click the separate Presenter window’s system title bar. Open{" "}
+                        <b>More Actions</b> and turn on{" "}
+                        <b>Hide from Screenshots and Screen Recordings</b> (called{" "}
+                        <b>Hide from Screencast</b> on Plasma 6.6).
+                      </li>
+                      <li>
+                        If that option is missing or the audience still sees the test card, keep
+                        answers redacted.
+                      </li>
+                    </ol>
                   ) : null}
                   <p className="text-muted">
-                    Check your meeting app’s audience preview. It should show the physical display
-                    you mean to share without the <b>Presenter visibility test</b> window. If the
-                    test is visible or you cannot check the preview, keep the answers redacted.
+                    Check the share on your phone or in the actual audience view. Look for the
+                    <b> Presenter visibility test</b> card on the intended physical display.
                   </p>
+                  {previewCheck === "failed" ? (
+                    <Banner
+                      tone="warn"
+                      title="Answers remain redacted"
+                      action={
+                        <Button size="sm" onClick={() => resetPreviewCheck()}>
+                          Check again
+                        </Button>
+                      }
+                    >
+                      The test is still open. Check the audience view again when you are ready.
+                    </Banner>
+                  ) : (
+                    <div className="space-y-2 rounded-lg border border-warn/40 bg-warn/10 p-3">
+                      <p className="font-medium">
+                        If the audience sees the test, the audience can see Presenter.
+                      </p>
+                      <Button onClick={failPreviewCheck}>Test is visible or I’m unsure</Button>
+                    </div>
+                  )}
                   <Checkbox
-                    checked={previewConfirmed}
-                    onChange={setPreviewConfirmed}
-                    disabled={!privateApproved || verify.isPending}
+                    checked={previewCheck === "confirmed"}
+                    onChange={(checked) => setPreviewCheck(checked ? "confirmed" : "unconfirmed")}
+                    disabled={!privateApproved || previewCheck === "failed" || verify.isPending}
                   >
                     The organizer still approves. I checked that the audience sees the intended
-                    physical display without Presenter and will keep this share source and capture
-                    method.
+                    physical display and the test card is absent. I will keep this share source and
+                    capture method.
                   </Checkbox>
                   <Button
                     variant="primary"
-                    disabled={!privateApproved || !previewConfirmed || verify.isPending}
-                    onClick={() => verify.mutate()}
+                    disabled={!privateApproved || previewCheck !== "confirmed" || verify.isPending}
+                    onClick={() => verify.mutate(previewVersion.current)}
                   >
                     Confirm preview and show answers
                   </Button>
@@ -312,7 +357,7 @@ export function PresenterControl({
               )}
               {canCloseWindow ? (
                 <Button size="sm" onClick={() => void connection.current?.close()}>
-                  {state.privacy ? "Close private Presenter" : "Close presenter window"}
+                  {state.privacy ? "Close private Presenter" : "Close ordinary Presenter"}
                 </Button>
               ) : null}
               {verify.isError ? (
