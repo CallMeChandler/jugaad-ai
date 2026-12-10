@@ -2,6 +2,7 @@
 
 import { isSafeExternalUrl, type Quota } from "@jugaad/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
@@ -66,7 +67,10 @@ function Usage({ quota }: { quota: Quota }) {
       {quota.warnings.length > 0 && (
         <ul role="status" className="space-y-1 text-sm text-warn">
           {quota.warnings.map((w) => (
-            <li key={w}>{WARNINGS[w] ?? w}</li>
+            <li key={w}>
+              <TriangleAlert aria-hidden className="mr-1 inline size-[1em]" />
+              {WARNINGS[w] ?? w}
+            </li>
           ))}
         </ul>
       )}

@@ -1,5 +1,5 @@
 import type { AnswerStyle, SnapshotOut } from "@jugaad/contracts";
-import { ImagePlus, Send, X } from "lucide-react";
+import { ImagePlus, Send, TriangleAlert, X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -156,7 +156,8 @@ export function Composer({
   return (
     <form onSubmit={submit} className="border-t border-line bg-surface px-5 py-3">
       {requestError || commandError ? (
-        <p role="alert" className="mb-2 text-xs text-warn">
+        <p role="alert" className="mb-2 flex items-start gap-1.5 text-xs text-warn">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {requestError ?? commandError}
         </p>
       ) : null}
@@ -176,7 +177,7 @@ export function Composer({
           </button>
         </div>
       ) : null}
-      <div className="flex items-end gap-2">
+      <div className="session-composer__controls flex flex-wrap items-end gap-2">
         <label htmlFor="composer" className="sr-only">
           Type a question
         </label>
@@ -208,7 +209,7 @@ export function Composer({
               ? "Waiting for connection… (your text is kept)"
               : "Type a question… (Enter to ask, Shift+Enter for a new line, / to focus)"
           }
-          className="min-h-11 flex-1 resize-none rounded-lg border border-line bg-bg px-3 py-2 text-sm placeholder:text-muted/70"
+          className="min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-line bg-bg px-3 py-2 text-sm placeholder:text-muted/70"
         />
         <Button
           type="button"

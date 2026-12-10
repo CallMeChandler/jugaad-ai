@@ -4,12 +4,22 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TrayHideResult } from "../lib/native";
+import { useNav } from "../store/nav";
+import { useSession } from "../store/session";
+import { initialSessionView } from "../store/sessionReducer";
 import { Sidebar } from "./Sidebar";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("../lib/api", () => ({
-  api: { me: () => Promise.resolve({ display_name: "Demo", provider_mode: "mock" }) },
+  api: {
+    me: () =>
+      Promise.resolve({
+        display_name: "Demo",
+        provider_mode: "mock",
+        quota: { plan: "free", remaining_seconds: 1800, practice_seconds_limit: 1800 },
+      }),
+  },
 }));
 
 beforeEach(() => {
@@ -17,6 +27,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  useNav.setState({ route: { name: "home" } });
+  useSession.setState({ view: null });
   vi.unstubAllGlobals();
 });
 
@@ -29,6 +41,25 @@ function renderSidebar(desktop = true) {
   );
   return userEvent.setup();
 }
+
+it("shows current session quota down to the last seconds and ignores another session's usage", async () => {
+  useNav.setState({ route: { name: "session", sessionId: "current" } });
+  renderSidebar(false);
+  expect(await screen.findByText("30")).toBeVisible();
+  const usage = { sttSeconds: 1757, inputTokens: 0, outputTokens: 0, remainingSeconds: 43 };
+  act(() => useSession.setState({ view: { ...initialSessionView("other"), usage } }));
+  expect(screen.getByText("30")).toBeVisible();
+  act(() => useSession.setState({ view: { ...initialSessionView("current"), usage } }));
+  expect(screen.getByText("43")).toBeVisible();
+  expect(screen.getByText("sec left")).toBeVisible();
+  act(() =>
+    useSession.setState({
+      view: { ...initialSessionView("current"), usage: { ...usage, remainingSeconds: 0 } },
+    }),
+  );
+  expect(screen.getByText("0")).toBeVisible();
+  expect(screen.getByText("min left")).toBeVisible();
+});
 
 describe("Minimize to tray", () => {
   it("invokes the main native command once and prevents duplicate requests while pending", async () => {

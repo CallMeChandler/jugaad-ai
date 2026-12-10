@@ -1,5 +1,5 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { Camera } from "lucide-react";
+import { Camera, Captions, MessageSquare, Presentation } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Markdown } from "../../components/Markdown";
@@ -90,13 +90,16 @@ function QuestionInfo({ info }: { info: PresenterFrame["question_info"] }) {
 
 function LiveTranscript({ lines }: { lines: NonNullable<PresenterFrame["transcript"]> }) {
   return (
-    <Card className="space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
-      <h2 className="text-sm font-medium text-muted">Live transcript</h2>
+    <Card className="presenter-panel space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
+      <h2 className="presenter-section-label">
+        <Captions aria-hidden />
+        Live transcript
+      </h2>
       {lines.length ? (
         // Not a live region: partial lines change many times a second.
         <ol aria-live="off" className="space-y-1.5 text-sm">
           {lines.map((line, index) => (
-            <li key={index} className={cn(line.partial && "opacity-60")}>
+            <li key={index} className={cn(line.partial && "text-muted italic")}>
               <span
                 className={cn(
                   "mr-2 text-xs font-medium",
@@ -134,7 +137,7 @@ function PresenterScreenshotButton() {
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1 sm:max-w-48">
       <Button size="sm" onClick={() => void request()} disabled={pending}>
         <Camera className="h-4 w-4" aria-hidden />
         {pending ? "Opening screenshot controls…" : "Capture screen…"}
@@ -204,36 +207,53 @@ export function PresenterWindow() {
 
   const frame = feed.state === "ready" ? feed.frame : null;
   return (
-    <main className="min-h-screen bg-bg px-4 py-5 text-fg sm:px-6">
-      <div className="mx-auto max-w-3xl space-y-5">
-        <header className="space-y-1">
-          <h1 className="text-xl font-semibold">Presenter</h1>
-          <p className="text-sm text-muted">
-            Check your meeting app’s audience preview before displaying answers. Screen sharing this
-            display can include Presenter.
-          </p>
+    <main className="presenter-workspace min-h-screen p-3 text-fg sm:p-5">
+      <div className="mx-auto max-w-3xl space-y-3">
+        <header className="presenter-panel rounded-[var(--radius-panel)] border border-line p-4 sm:p-5">
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <Presentation className="mt-1 size-5 shrink-0 text-accent" aria-hidden />
+              <div>
+                <h1 className="text-xl font-semibold tracking-tight">Presenter</h1>
+                <p className="mt-1 max-w-prose text-sm text-muted">
+                  Check your meeting app’s audience preview before displaying answers. Screen
+                  sharing this display can include Presenter.
+                </p>
+              </div>
+            </div>
+            {frame?.screenshot_allowed ? <PresenterScreenshotButton /> : null}
+          </div>
+          {frame?.listening ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <ListeningStatus listening={frame.listening} />
+            </div>
+          ) : null}
         </header>
         {feed.state === "loading" ? (
-          <Spinner label="Connecting to the session" />
+          <div className="presenter-panel rounded-[var(--radius-panel)] p-4">
+            <Spinner label="Connecting to the session" />
+          </div>
         ) : feed.state === "error" ? (
-          <Banner
-            title="Could not read the session"
-            action={
-              <Button
-                size="sm"
-                onClick={() => {
-                  setFeed({ state: "loading" });
-                  setAttempt((current) => current + 1);
-                }}
-              >
-                Retry
-              </Button>
-            }
-          >
-            Retry or reopen Presenter from the session window.
-          </Banner>
+          <div className="presenter-panel rounded-lg">
+            <Banner
+              title="Could not read the session"
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setFeed({ state: "loading" });
+                    setAttempt((current) => current + 1);
+                  }}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              Retry or reopen Presenter from the session window.
+            </Banner>
+          </div>
         ) : feed.state === "privacy_preview" ? (
-          <Card role="status" className="space-y-3 border-warn/50 bg-warn/15 p-5 sm:p-8">
+          <Card role="status" className="space-y-3 border-warn bg-surface p-5 sm:p-8">
             <h2 className="text-2xl font-semibold text-warn">Presenter visibility test</h2>
             <p className="text-base">
               If you see this card on your phone or in the audience view, this share includes
@@ -242,16 +262,19 @@ export function PresenterWindow() {
           </Card>
         ) : (
           <>
-            {frame?.screenshot_allowed ? <PresenterScreenshotButton /> : null}
-            <ListeningStatus listening={frame?.listening ?? null} />
             {frame?.question ? (
               <>
-                <Card className="space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
-                  <h2 className="text-sm font-medium text-muted">Current question</h2>
+                <Card className="presenter-panel space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
+                  <h2 className="presenter-section-label">
+                    <MessageSquare aria-hidden />
+                    Current question
+                  </h2>
+                  <p className="whitespace-pre-wrap text-lg font-semibold leading-snug">
+                    {frame.question}
+                  </p>
                   <QuestionInfo info={frame.question_info ?? null} />
-                  <p className="whitespace-pre-wrap font-medium">{frame.question}</p>
                 </Card>
-                <Card className="space-y-3 p-4 [overflow-wrap:anywhere] sm:p-5">
+                <Card className="presenter-answer space-y-3 p-4 [overflow-wrap:anywhere] sm:p-5">
                   <h2 className="font-semibold">Answer</h2>
                   {frame.answer ? (
                     <PresenterAnswer answer={frame.answer} />
@@ -261,14 +284,16 @@ export function PresenterWindow() {
                 </Card>
               </>
             ) : (
-              <EmptyState
-                title="Waiting for a question"
-                body={
-                  frame?.listening?.auto_suggest === false
-                    ? "Type a question in the session window. Its answer appears here."
-                    : "Questions detected in the interview audio, or typed in the session window, appear here with their answers."
-                }
-              />
+              <div className="presenter-panel rounded-[var(--radius-panel)]">
+                <EmptyState
+                  title="Waiting for a question"
+                  body={
+                    frame?.listening?.auto_suggest === false
+                      ? "Type a question in the session window. Its answer appears here."
+                      : "Questions detected in the interview audio, or typed in the session window, appear here with their answers."
+                  }
+                />
+              </div>
             )}
             {frame?.listening ? <LiveTranscript lines={frame.transcript ?? []} /> : null}
           </>

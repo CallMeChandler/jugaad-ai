@@ -4,6 +4,7 @@
  */
 import { isSafeExternalUrl, type Me } from "@jugaad/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -385,6 +386,7 @@ export function PlanUsageCard({ me }: { me: Me | undefined }) {
           />
           {q.warnings.map((w) => (
             <p key={w} role="status" className="text-warn">
+              <TriangleAlert aria-hidden className="mr-1 inline size-[1em]" />
               {w}
             </p>
           ))}

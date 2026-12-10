@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { usePlatform } from "../../lib/platform";
 
@@ -202,7 +203,10 @@ function SystemAudioPicker({ untested }: { untested: string | null }) {
         </Field>
       ) : null}
       {saved && sources !== null && !stillThere ? (
-        <p className="text-xs text-warn">The previously chosen output is no longer available.</p>
+        <p className="text-xs text-warn">
+          <TriangleAlert aria-hidden className="mr-1 inline size-[1em]" />
+          The previously chosen output is no longer available.
+        </p>
       ) : null}
       {stillThere ? (
         <>

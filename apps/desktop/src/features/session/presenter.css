@@ -1,0 +1,52 @@
+/* Only the native composited Presenter opts in. The browser and ordinary
+   non-composited webviews keep the theme's solid document background. */
+.presenter-panel {
+  background-color: var(--j-surface);
+}
+
+.presenter-section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--j-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.presenter-section-label svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+html.presenter-composited,
+html.presenter-composited body {
+  background: transparent;
+  /* WebKit paints a default opaque canvas with an explicit color-scheme. */
+  color-scheme: normal;
+}
+
+.presenter-composited .presenter-workspace {
+  background-color: var(--j-bg);
+  background-color: color-mix(in srgb, var(--j-bg) 58%, transparent);
+}
+
+.presenter-composited .presenter-panel {
+  background-color: var(--j-surface);
+  background-color: color-mix(in srgb, var(--j-surface) 82%, transparent);
+}
+
+.presenter-composited .presenter-answer {
+  /* Over the 58% window tint this keeps 94% of the answer surface. */
+  background-color: var(--j-surface);
+  background-color: color-mix(in srgb, var(--j-surface) 86%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .presenter-composited .presenter-workspace {
+    background-color: var(--j-bg);
+  }
+  .presenter-composited .presenter-panel,
+  .presenter-composited .presenter-answer {
+    background-color: var(--j-surface);
+  }
+}

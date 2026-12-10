@@ -8,6 +8,7 @@ import {
   FolderGit2,
   History,
   LayoutDashboard,
+  TriangleAlert,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -81,7 +82,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         ) : null}
         {me.data?.provider_mode === "mock" ? (
-          <p className="mb-6 inline-flex rounded-md border border-warn/40 bg-warn/10 px-2.5 py-1 text-xs font-medium text-warn">
+          <p className="mb-6 inline-flex items-center gap-1.5 rounded-md border border-warn/40 bg-warn/10 px-2.5 py-1 text-xs font-medium text-warn">
+            <TriangleAlert aria-hidden className="size-3.5 shrink-0" />
             MOCK MODE — synthetic data and deterministic fixture answers, no real AI
           </p>
         ) : null}

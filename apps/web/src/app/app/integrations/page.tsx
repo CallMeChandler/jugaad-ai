@@ -2,6 +2,7 @@
 
 import { isSafeExternalUrl } from "@jugaad/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PageTitle, StateBox } from "@/components/AppShell";
@@ -77,7 +78,12 @@ export default function IntegrationsPage() {
           {(s.status === "disconnected" || s.status === "revoked" || s.status === "error") &&
             s.mode !== "disabled" && (
               <div className="mt-4 space-y-2">
-                {s.message && <p className="text-warn">{s.message}</p>}
+                {s.message && (
+                  <p className="text-warn">
+                    <TriangleAlert aria-hidden className="mr-1 inline size-[1em]" />
+                    {s.message}
+                  </p>
+                )}
                 <button
                   type="button"
                   className={BTN}

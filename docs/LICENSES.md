@@ -24,6 +24,10 @@
 | `certifi`, `pathspec` (Python) | MPL-2.0 | Server and runner environments. | Unmodified use. Keep the notices. |
 | `cssparser`, `cssparser-macros`, `selectors`, `dtoa-short`, `option-ext` (Rust) | MPL-2.0 | Desktop binary (Tauri/WebView dependencies). | Unmodified. Include the MPL notice and source availability in the desktop third-party notices. |
 
+## Bundled desktop font
+
+The Auto fare meter uses the unmodified DSEG7 Classic Regular WOFF2 from DSEG v0.46, copyright © 2017 keshikan. The SIL Open Font License 1.1 reserves the name “DSEG.” The desktop bundle includes the font and its copyright and license notice together in `fonts/dseg/`. [Upstream release](https://github.com/keshikan/DSEG/releases/tag/v0.46) · [Bundled OFL notice](../apps/desktop/public/fonts/dseg/DSEG-LICENSE.txt)
+
 ## Still to do before distributing installers
 
 - **Third-party notices.** Generate a notices file with the full license texts for the desktop bundle (for example with `cargo about` and an npm license-text collector) and include it in each installer. **Not done.**

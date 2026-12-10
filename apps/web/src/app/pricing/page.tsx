@@ -1,3 +1,4 @@
+import { Info } from "lucide-react";
 import type { Metadata } from "next";
 
 import { Page } from "@/components/Site";
@@ -19,7 +20,10 @@ export default function Pricing() {
           >
             <h2 className="text-lg font-semibold">{p.name}</h2>
             <p className="mt-1 text-sm text-muted">{p.blurb}</p>
-            <p className="mt-5 text-sm font-medium text-warn">{PRICE_STATUS}</p>
+            <p className="mt-5 text-sm font-medium text-info">
+              <Info aria-hidden className="mr-1 inline size-[1em]" />
+              {PRICE_STATUS}
+            </p>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">AI minutes / month</dt>

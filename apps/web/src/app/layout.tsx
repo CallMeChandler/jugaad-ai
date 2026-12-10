@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="auto">
       <body className="min-h-screen bg-bg text-fg antialiased">
         <a
           href="#main"

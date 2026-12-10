@@ -52,6 +52,21 @@
   --j-info: #1d5fa0;
 }
 
+[data-theme="auto"] {
+  color-scheme: dark;
+  --j-bg: #0e0e0c;
+  --j-surface: #191915;
+  --j-raised: #262620;
+  --j-text: #f5f1e3;
+  --j-muted: #b3ad98;
+  --j-border: #46453b;
+  --j-accent: #ffd21f;
+  --j-accent-fg: #15140c;
+  --j-error: #ff7a6b;
+  --j-warn: #ff9f43;
+  --j-info: #7cc4ff;
+}
+
 html {
   font-size: calc(16px * var(--j-font-scale, 1));
 }

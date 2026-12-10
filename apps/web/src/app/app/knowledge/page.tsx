@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { PageTitle, StateBox } from "@/components/AppShell";
@@ -110,6 +111,7 @@ export default function KnowledgePage() {
                   {d.filename}
                   {d.synthetic ? (
                     <span className="ml-2 rounded border border-warn/40 px-1.5 py-0.5 text-[10px] font-semibold text-warn">
+                      <TriangleAlert aria-hidden className="mr-1 inline size-[1em]" />
                       SYNTHETIC
                     </span>
                   ) : null}

@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckCircle2, Circle, FileText, GraduationCap, Radio } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, FileText, ListChecks, Mic, Radio } from "lucide-react";
 import type { ReactNode } from "react";
+
+import rickshaw from "../../assets/auto-rickshaw.webp";
+import "./home.css";
 
 import { Button } from "../../components/ui/button";
 import { Badge, Card, EmptyState, PageHeader, Spinner } from "../../components/ui/misc";
@@ -24,16 +27,16 @@ function ActionCard({
   onClick: () => void;
 }) {
   return (
-    <Card className="flex flex-col gap-3 p-5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent">
+    <Card className="home-action">
+      <div className="home-action__icon" aria-hidden>
         {icon}
       </div>
       <div>
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-muted">{body}</p>
       </div>
-      <Button variant="secondary" className="mt-auto self-start" onClick={onClick}>
-        {cta} <ArrowRight className="h-4 w-4" aria-hidden />
+      <Button className="home-action__button" size="sm" onClick={onClick}>
+        {cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
       </Button>
     </Card>
   );
@@ -71,19 +74,32 @@ export function HomePage() {
   );
 
   return (
-    <div>
+    <div className="home-page">
       <PageHeader
         title="Welcome back"
-        description="Practice with an AI interviewer, or get coaching in interviews that explicitly allow AI assistance."
+        description="Your interview practice and authorized live coaching workspace."
       />
-      <div className="grid gap-4 md:grid-cols-3">
-        <ActionCard
-          icon={<GraduationCap className="h-5 w-5" />}
-          title="Start a mock interview"
-          body="A simulated interviewer asks questions from the practice bank, with optional hints, follow-ups and a rule-based review of your own answers."
-          cta="Practice"
-          onClick={() => go({ name: "practice" })}
-        />
+      <Card className="home-practice">
+        <div className="home-practice__content">
+          <h2>Start a mock interview</h2>
+          <p>
+            Rehearse with a simulated interviewer. Get hints, try follow-up questions and review
+            your answers when you finish.
+          </p>
+          <Button
+            variant="primary"
+            size="lg"
+            className="meter-flag self-start"
+            onClick={() => go({ name: "practice" })}
+          >
+            Practice <ArrowRight className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
+        <div className="home-practice__art" aria-hidden>
+          <img src={rickshaw} alt="" decoding="async" />
+        </div>
+      </Card>
+      <div className="home-actions">
         <ActionCard
           icon={<Radio className="h-5 w-5" />}
           title="Authorized live session"
@@ -94,14 +110,14 @@ export function HomePage() {
         <ActionCard
           icon={<FileText className="h-5 w-5" />}
           title="Add your resume"
-          body="Answers cite your own documents and flag missing evidence — never invented facts."
+          body="Give coaching answers a source to cite by adding your resume to Knowledge."
           cta="Knowledge"
           onClick={() => go({ name: "knowledge" })}
         />
       </div>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        <Card className="p-5 md:col-span-2">
+      <div className="home-history">
+        <Card className="min-w-0 p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Recent sessions</h2>
             <Button size="sm" variant="ghost" onClick={() => go({ name: "history" })}>
@@ -147,14 +163,18 @@ export function HomePage() {
           )}
         </Card>
         <Card className="p-5">
-          <h2 className="mb-3 font-semibold">Getting started</h2>
+          <h2 className="mb-4 flex items-center gap-2 font-semibold">
+            <ListChecks aria-hidden className="h-4 w-4 text-muted" /> Getting started
+          </h2>
           <ul className="space-y-2">
             <Check done={health.isSuccess}>Backend reachable</Check>
             <Check done={hasResume}>Resume added</Check>
             <Check done={completedPractice}>First practice session completed</Check>
           </ul>
           <div className="mt-5 border-t border-line pt-4 text-xs text-muted">
-            <p className="font-medium text-fg">Microphone</p>
+            <p className="flex items-center gap-2 font-medium text-fg">
+              <Mic aria-hidden className="h-3.5 w-3.5" /> Microphone
+            </p>
             {isTauri() ? (
               <p className="mt-1">Test your microphone in Settings → Audio devices.</p>
             ) : (

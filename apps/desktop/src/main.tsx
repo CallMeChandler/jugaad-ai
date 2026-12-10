@@ -3,13 +3,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
-import { applyPrefsToDocument, usePrefs } from "./store/prefs";
+import { bindAppearancePreferences } from "./store/prefs";
 import "./styles.css";
 
 // The presenter window has its own entry (presenter.html / src/presenter.tsx).
 
-applyPrefsToDocument(usePrefs.getState());
-usePrefs.subscribe((p) => applyPrefsToDocument(p));
+bindAppearancePreferences();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, refetchOnWindowFocus: false } },

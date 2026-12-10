@@ -7,11 +7,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { PresenterWindow } from "./features/session/PresenterWindow";
-import { applyPrefsToDocument, usePrefs } from "./store/prefs";
+import { bindAppearancePreferences } from "./store/prefs";
 import "./styles.css";
+import "./features/session/presenter.css";
 
-applyPrefsToDocument(usePrefs.getState());
-usePrefs.subscribe((p) => applyPrefsToDocument(p));
+bindAppearancePreferences();
 
 const root = document.getElementById("root");
 if (root) {

@@ -1,0 +1,37 @@
+/* Restrict the display face to the dial. Units and surrounding copy use ordinary text. */
+@font-face {
+  font-family: "DSEG7 Classic";
+  src: url("/fonts/dseg/DSEG7Classic-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0030-003A;
+}
+
+[data-theme="auto"] .fare-meter {
+  display: inline-block;
+  border: 1px solid var(--j-border);
+  border-top-color: #060604;
+  border-radius: 3px;
+  background-color: #080807;
+  padding: 0.36em 0.48em;
+  color: var(--j-accent);
+  font-family: "DSEG7 Classic", ui-monospace, monospace;
+  font-size-adjust: none;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.055em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+[data-theme="auto"] .meter-flag {
+  border-radius: 4px;
+  background-color: var(--j-accent);
+  color: var(--j-accent-fg);
+  font-weight: 700;
+}
+
+[data-theme="auto"] .meter-flag:enabled:hover {
+  background-color: #ffe05b;
+}

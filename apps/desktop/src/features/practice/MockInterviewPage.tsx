@@ -15,6 +15,7 @@ import {
   MicOff,
   Send,
   SkipForward,
+  TriangleAlert,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -252,6 +253,7 @@ function DictationControls({
       </div>
       {session.provider_mode === "mock" ? (
         <p className="text-xs text-warn">
+          <TriangleAlert aria-hidden className="mr-1 inline size-[1em]" />
           Mock mode cannot transcribe speech: dictation produces a placeholder describing the audio
           received, not your words.
         </p>

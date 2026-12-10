@@ -144,7 +144,7 @@ test("accessibility: light theme at 200% text with reduced motion passes axe wit
   expect(await axe(page)).toEqual([]);
 });
 
-for (const theme of ["dark", "light"] as const) {
+for (const theme of ["auto", "dark", "light"] as const) {
   test(`accessibility sweep (${theme}): every main page and a coaching session pass axe`, async ({
     page,
   }) => {

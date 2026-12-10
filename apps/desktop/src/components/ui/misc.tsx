@@ -1,3 +1,4 @@
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
@@ -12,6 +13,13 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 type Tone = "neutral" | "accent" | "danger" | "warn" | "info";
+const statusIcons = {
+  neutral: null,
+  accent: null,
+  danger: CircleAlert,
+  warn: TriangleAlert,
+  info: Info,
+};
 const tones: Record<Tone, string> = {
   neutral: "bg-raised text-muted border-line",
   accent: "bg-accent/15 text-accent border-accent/40",
@@ -26,6 +34,7 @@ export function Badge({
   children,
   ...props
 }: HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
+  const Icon = statusIcons[tone];
   return (
     <span
       className={cn(
@@ -35,6 +44,7 @@ export function Badge({
       )}
       {...props}
     >
+      {Icon ? <Icon aria-hidden className="size-[1em] shrink-0" /> : null}
       {children}
     </span>
   );
@@ -70,7 +80,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-[var(--radius-panel)] border border-dashed border-line p-8 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-[var(--radius-panel)] border border-dashed border-line px-5 py-8 text-center">
       <p className="font-medium">{title}</p>
       <p className="max-w-md text-sm text-muted">{body}</p>
       {action}
@@ -89,6 +99,7 @@ export function Banner({
   children?: ReactNode;
   action?: ReactNode;
 }) {
+  const Icon = statusIcons[tone];
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
@@ -98,7 +109,10 @@ export function Banner({
       )}
     >
       <div>
-        <p className="font-medium">{title}</p>
+        <p className="flex items-start gap-2 font-semibold">
+          {Icon ? <Icon aria-hidden className="mt-0.5 size-4 shrink-0" /> : null}
+          {title}
+        </p>
         {children ? <div className="mt-1 text-fg/80">{children}</div> : null}
       </div>
       {action}
@@ -116,10 +130,12 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+    <header className="page-heading">
+      <div className="min-w-0">
+        <h1>{title}</h1>
+        {description ? (
+          <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-muted">{description}</p>
+        ) : null}
       </div>
       {actions}
     </header>

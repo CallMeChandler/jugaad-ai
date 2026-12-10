@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@jugaad/ui/tokens.css";
+@import "./auto-meter.css";
 
 @source "./";
 @source "../../../packages/ui/src";
@@ -33,4 +34,224 @@
 .prose-answer :where(th, td) {
   border: 1px solid var(--j-border);
   padding: 0.25rem 0.5rem;
+}
+
+/* Layout follows the available space in text units, including the in-app text scale. */
+#root:has(> .workspace-shell) {
+  container: workspace / inline-size;
+}
+
+.workspace-shell {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--j-bg);
+  color: var(--j-text);
+}
+
+.workspace-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  flex: 0 0 clamp(12rem, 18%, 15rem);
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--j-border);
+  background: var(--j-surface);
+}
+
+.nav-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1.25rem 1rem 1.35rem;
+}
+
+.nav-brand > span > svg {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.nav-brand > span > span {
+  font-size: 1.45rem;
+  font-weight: 750;
+  letter-spacing: -0.065em;
+}
+
+.nav-links {
+  padding: 0.25rem 0.75rem 1rem;
+}
+
+.nav-links li + li {
+  margin-top: 0.2rem;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.42rem;
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--j-muted);
+}
+
+.nav-link:hover {
+  background: var(--j-raised);
+  color: var(--j-text);
+}
+
+.nav-link[aria-current="page"] {
+  background: var(--j-raised);
+  border-color: var(--j-border);
+  box-shadow: inset 0.18rem 0 var(--j-accent);
+  color: var(--j-text);
+}
+
+.nav-link[aria-current="page"] > svg {
+  color: var(--j-accent);
+}
+
+.nav-link kbd {
+  margin-left: auto;
+  font: 0.65rem var(--font-mono);
+  color: var(--j-muted);
+}
+
+.nav-account {
+  border-top: 1px solid var(--j-border);
+  padding: 1rem;
+}
+
+.nav-quota {
+  margin-bottom: 1rem;
+}
+
+.quota-track {
+  height: 0.2rem;
+  margin: 0.65rem 0 0.35rem;
+  overflow: hidden;
+  background: var(--j-border);
+}
+
+.quota-track > div {
+  height: 100%;
+  background: var(--j-accent);
+}
+
+.nav-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.nav-profile > :last-child {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.workspace-page {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3.2vw, 3.5rem);
+}
+
+.page-heading {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--j-border);
+  padding-bottom: 1.1rem;
+  margin-bottom: 1.4rem;
+}
+
+.page-heading h1 {
+  font-size: clamp(1.75rem, 3vw, 2.65rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+@container workspace (max-width: 55rem) {
+  .workspace-shell {
+    flex-direction: column;
+  }
+  .workspace-nav {
+    grid-template: "brand account" auto "links links" auto / auto minmax(0, 1fr);
+    flex: 0 0 auto;
+    border: 0;
+    border-bottom: 1px solid var(--j-border);
+  }
+  .nav-brand {
+    grid-area: brand;
+    padding: 0.35rem 0.7rem;
+  }
+  .nav-brand > span > svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .nav-brand > span > span {
+    font-size: 1.1rem;
+  }
+  .nav-links {
+    grid-area: links;
+    display: flex;
+    gap: 0.2rem;
+    padding: 0.25rem 0.6rem;
+    overflow-x: auto;
+  }
+  .nav-links li + li {
+    margin-top: 0;
+  }
+  .nav-link {
+    padding: 0.4rem 0.6rem;
+  }
+  .nav-link kbd {
+    display: none;
+  }
+  .nav-account {
+    grid-area: account;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    border: 0;
+    padding: 0.25rem 0.7rem;
+  }
+  .nav-quota {
+    margin: 0;
+  }
+  .nav-quota .fare-meter {
+    font-size: 0.9rem;
+  }
+  .nav-profile > svg,
+  .quota-track,
+  .quota-plan {
+    display: none;
+  }
+  .nav-profile {
+    min-width: 0;
+  }
+  .workspace-page {
+    padding: 1rem;
+  }
+}
+
+@container workspace (max-width: 34rem) {
+  .nav-profile > span:first-of-type {
+    display: none;
+  }
+  .nav-profile > :last-child {
+    margin: 0;
+  }
 }

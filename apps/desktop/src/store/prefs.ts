@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type Theme = "dark" | "light";
+export type Theme = "auto" | "dark" | "light";
 
 interface Prefs {
   theme: Theme;
@@ -26,7 +26,7 @@ export const FONT_SCALES = [0.875, 1, 1.125, 1.25, 1.5, 2] as const;
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
-      theme: "dark",
+      theme: "auto",
       fontScale: 1,
       reducedMotion: false,
       transcriptCollapsed: false,
@@ -50,4 +50,20 @@ export function applyPrefsToDocument(
   root.dataset.theme = p.theme;
   root.dataset.reducedMotion = String(p.reducedMotion);
   root.style.setProperty("--j-font-scale", String(p.fontScale));
+}
+
+/** Both webviews share these local preferences, including while Presenter is already open. */
+export function bindAppearancePreferences(): () => void {
+  applyPrefsToDocument(usePrefs.getState());
+  const unsubscribe = usePrefs.subscribe(applyPrefsToDocument);
+  const sync = (event: StorageEvent) => {
+    if (event.key === usePrefs.persist.getOptions().name && event.storageArea === localStorage) {
+      void usePrefs.persist.rehydrate();
+    }
+  };
+  window.addEventListener("storage", sync);
+  return () => {
+    window.removeEventListener("storage", sync);
+    unsubscribe();
+  };
 }

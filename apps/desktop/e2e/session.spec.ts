@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 test("home shows honest mock state and onboarding", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 640 });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Main" }).getByText("MOCK", { exact: true }),
-  ).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByText("MOCK", { exact: true })).toBeVisible();
+  expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(page.getByText("Backend reachable")).toBeVisible();
 });
 
@@ -175,6 +176,13 @@ test("practice: preview a screenshot and draw a diagram and data chart", async (
 
 test("knowledge shows provenance; settings change theme and text size", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "auto");
+  const minutes = page.getByRole("navigation", { name: "Main" }).locator(".fare-meter");
+  await expect(minutes).toBeVisible();
+  await expect(minutes).toHaveCSS("font-family", /DSEG7 Classic/);
+  await expect
+    .poll(() => page.evaluate(() => document.fonts.check('16px "DSEG7 Classic"', "0123456789")))
+    .toBe(true);
   await page.keyboard.press("Control+4");
   await expect(page.getByRole("heading", { name: "Knowledge" })).toBeVisible();
   await expect(page.getByText("resume-synthetic.md")).toBeVisible();
@@ -188,10 +196,19 @@ test("knowledge shows provenance; settings change theme and text size", async ({
   await page.keyboard.press("Escape");
 
   await page.keyboard.press("Control+6");
+  const presenter = await page.context().newPage();
+  await presenter.goto("/presenter.html");
+  await expect(presenter.locator("html")).toHaveAttribute("data-theme", "auto");
   await page.getByLabel("Theme").selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(presenter.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByLabel("Text size").selectOption("2");
   await expect(page.locator("html")).toHaveAttribute("style", /--j-font-scale: 2/);
+  await expect(presenter.locator("html")).toHaveAttribute("style", /--j-font-scale: 2/);
+  await presenter.close();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.keyboard.press("Control+6");
 
   // The browser preview never claims native capture.
   await expect(page.getByRole("heading", { name: "Platform support" })).toBeVisible();

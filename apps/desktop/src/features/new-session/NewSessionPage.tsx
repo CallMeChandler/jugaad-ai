@@ -7,6 +7,7 @@ import {
   type SessionMode,
 } from "@jugaad/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, Check, GraduationCap, Radio } from "lucide-react";
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { usePlatform } from "../../lib/platform";
 
@@ -20,19 +21,22 @@ import { cn } from "../../lib/utils";
 import { useNav } from "../../store/nav";
 import { STYLE_OPTIONS } from "../session/labels";
 
-const MODES: { value: SessionMode; title: string; body: string }[] = [
+const MODES: { value: SessionMode; title: string; body: string; icon: typeof Radio }[] = [
   {
     value: "practice",
+    icon: GraduationCap,
     title: "Practice",
     body: "Mock interviews and coaching. Your own microphone only, after you allow it.",
   },
   {
     value: "authorized_live",
+    icon: Radio,
     title: "Authorized live",
     body: "Interviews where the organizer explicitly permits AI and participants consent to capture.",
   },
   {
     value: "restricted",
+    icon: BookOpen,
     title: "Preparation only",
     body: "Restricted or proctored assessments: no capture and no live answers — prepare beforehand.",
   },
@@ -169,12 +173,12 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
       <fieldset className="mb-6">
         <legend className="mb-2 text-sm font-medium">Mode</legend>
         <div className="grid gap-3 md:grid-cols-3" role="radiogroup">
-          {MODES.map((m) => (
+          {MODES.map(({ value, title, body, icon: Icon }) => (
             <label
-              key={m.value}
+              key={value}
               className={cn(
-                "cursor-pointer rounded-[var(--radius-panel)] border p-4 transition-colors",
-                mode === m.value
+                "relative cursor-pointer rounded-[var(--radius-panel)] border p-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
+                mode === value
                   ? "border-accent bg-accent/10"
                   : "border-line bg-surface hover:bg-raised",
               )}
@@ -182,13 +186,24 @@ export function NewSessionPage({ initialMode }: { initialMode?: SessionMode | un
               <input
                 type="radio"
                 name="mode"
-                value={m.value}
-                checked={mode === m.value}
-                onChange={() => setMode(m.value)}
+                value={value}
+                checked={mode === value}
+                onChange={() => setMode(value)}
                 className="sr-only"
               />
-              <span className="font-medium">{m.title}</span>
-              <span className="mt-1 block text-sm text-muted">{m.body}</span>
+              <span className="mb-3 flex items-center justify-between" aria-hidden>
+                <Icon className="size-5" />
+                <span
+                  className={cn(
+                    "grid size-5 place-items-center rounded-full border",
+                    mode === value ? "border-accent bg-accent text-accent-fg" : "border-muted",
+                  )}
+                >
+                  {mode === value ? <Check className="size-3.5" /> : null}
+                </span>
+              </span>
+              <span className="font-semibold">{title}</span>
+              <span className="mt-1 block text-sm text-muted">{body}</span>
             </label>
           ))}
         </div>

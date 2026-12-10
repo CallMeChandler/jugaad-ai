@@ -1,6 +1,6 @@
 import type { AudioSource, SessionOut } from "@jugaad/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mic, MicOff, Pause, Play, Square, X } from "lucide-react";
+import { Mic, MicOff, Pause, Play, Square, TriangleAlert, Wifi, WifiOff, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -9,7 +9,8 @@ import { Checkbox } from "../../components/ui/form";
 import { Badge, Banner, Spinner } from "../../components/ui/misc";
 import { api, describeError } from "../../lib/api";
 import { isTauri } from "../../lib/native";
-import { formatClock } from "../../lib/utils";
+import { SessionTimer } from "./SessionTimer";
+import "./session.css";
 import { useNav } from "../../store/nav";
 import { useSession } from "../../store/session";
 import { ByokControl } from "./ByokControl";
@@ -26,16 +27,6 @@ import {
 import { TranscriptPanel } from "./TranscriptPanel";
 import { usePrefs } from "../../store/prefs";
 import { useNativeCapture, type NativeCapture } from "./useNativeCapture";
-
-function useElapsed(startedAt: string | null, running: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [running]);
-  return startedAt ? Math.max(0, now - new Date(startedAt).getTime()) : 0;
-}
 
 function CaptureIndicator({
   active,
@@ -144,6 +135,7 @@ function StartDialog({
           </Button>
           <Button
             variant="primary"
+            className="meter-flag"
             onClick={() => {
               start(chosen);
               onOpenChange(false);
@@ -171,11 +163,13 @@ function StartDialog({
               {sourceLabel(s)} (consented)
             </Checkbox>
             {!native ? (
-              <p className="ml-7 text-xs text-warn">
+              <p className="ml-7 flex items-start gap-1.5 text-xs text-warn">
+                <TriangleAlert aria-hidden className="mt-0.5 size-3 shrink-0" />
                 Needs the desktop app — not available in the browser preview.
               </p>
             ) : s === "system" && !systemDevice ? (
-              <p className="ml-7 text-xs text-warn">
+              <p className="ml-7 flex items-start gap-1.5 text-xs text-warn">
+                <TriangleAlert aria-hidden className="mt-0.5 size-3 shrink-0" />
                 Choose which output to capture in Settings → Audio devices first (Linux with
                 PulseAudio or PipeWire only).
               </p>
@@ -236,8 +230,13 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
 
   const state = view?.state ?? null;
   const status = state?.status ?? session.data?.status ?? "ready";
-  const running = status === "running";
-  const elapsed = useElapsed(state?.started_at ?? session.data?.started_at ?? null, running);
+  // The realtime state carries the start time. The persisted record also has the final end time.
+  const finished = status === "ended" || status === "failed";
+  const persistedStatus = session.data?.status;
+  const { refetch } = session;
+  useEffect(() => {
+    if (finished && persistedStatus && persistedStatus !== status) void refetch();
+  }, [finished, persistedStatus, status, refetch]);
   const providerMode = state?.provider_mode ?? session.data?.provider_mode ?? "mock";
   const mic = useNativeCapture(sessionId, state, "mic");
   const system = useNativeCapture(sessionId, state, "system");
@@ -336,85 +335,98 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-3">
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate text-base font-semibold">
-            {s.role}
-            {s.company ? <span className="text-muted"> · {s.company}</span> : null}
-          </h1>
-          <p className="text-xs text-muted">{modeLabel(s.mode)}</p>
+    <div className="session-workspace flex h-full flex-col">
+      <header className="session-header bg-surface">
+        <div className="session-header__primary">
+          <div className="mr-auto min-w-0">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <p className="text-xs font-medium text-muted">{modeLabel(s.mode)}</p>
+              {providerMode === "mock" ? (
+                <Badge tone="warn" title="Deterministic offline fixtures — not a real model">
+                  MOCK AI
+                </Badge>
+              ) : null}
+            </div>
+            <h1 className="break-words text-xl font-semibold leading-tight tracking-tight">
+              {s.role}
+              {s.company ? <span className="text-muted"> · {s.company}</span> : null}
+            </h1>
+          </div>
+          <div className="session-header__run">
+            <SessionTimer
+              startedAt={state?.started_at ?? s.started_at}
+              endedAt={s.ended_at}
+              status={status}
+            />
+            {status === "ready" ? (
+              <Button
+                variant="primary"
+                size="sm"
+                className="meter-flag"
+                onClick={() => setStartOpen(true)}
+                disabled={conn !== "open"}
+              >
+                <Play className="h-4 w-4" aria-hidden /> Start
+              </Button>
+            ) : null}
+            {status === "running" ? (
+              <Button
+                size="sm"
+                onClick={pause}
+                disabled={conn !== "open"}
+                aria-keyshortcuts="Control+Shift+P"
+              >
+                <Pause className="h-4 w-4" aria-hidden /> Pause
+              </Button>
+            ) : null}
+            {status === "paused" || status === "reconnecting" ? (
+              <Button
+                size="sm"
+                onClick={resume}
+                disabled={conn !== "open"}
+                aria-keyshortcuts="Control+Shift+P"
+              >
+                <Play className="h-4 w-4" aria-hidden /> Resume
+              </Button>
+            ) : null}
+            {status === "ended" ? (
+              <Button size="sm" onClick={() => go({ name: "history" })}>
+                <X className="h-4 w-4" aria-hidden /> Close
+              </Button>
+            ) : (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setConfirmEnd(true)}
+                aria-keyshortcuts="Control+Shift+E"
+              >
+                <Square className="h-4 w-4" aria-hidden /> End
+              </Button>
+            )}
+          </div>
         </div>
-        {providerMode === "mock" ? (
-          <Badge tone="warn" title="Deterministic offline fixtures — not a real model">
-            MOCK AI
-          </Badge>
-        ) : null}
-        {status !== "ended" ? <ByokControl sessionId={sessionId} /> : null}
-        {showPresenter || answersRedacted ? (
-          <PresenterControl
-            sessionId={sessionId}
-            available={showPresenter}
-            privateApproved={privateApproved}
-            answersRedacted={answersRedacted}
-            onAnswersRedacted={changeAnswersRedaction}
-            refreshApproval={refreshPresenterApproval}
-            screenshotAllowed={screenshotAllowed}
+        <div className="session-header__tools">
+          <CaptureIndicator
+            active={state?.capture_active ?? false}
+            sources={state?.active_sources ?? []}
+            natives={{ mic, system }}
           />
-        ) : null}
-        <CaptureIndicator
-          active={state?.capture_active ?? false}
-          sources={state?.active_sources ?? []}
-          natives={{ mic, system }}
-        />
-        <Badge tone={statusTone(status)}>{status}</Badge>
-        <span className="font-mono text-sm tabular-nums text-muted" aria-label="Elapsed time">
-          {formatClock(elapsed)}
-        </span>
-        {status === "ready" ? (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setStartOpen(true)}
-            disabled={conn !== "open"}
-          >
-            <Play className="h-4 w-4" aria-hidden /> Start
-          </Button>
-        ) : null}
-        {status === "running" ? (
-          <Button
-            size="sm"
-            onClick={pause}
-            disabled={conn !== "open"}
-            aria-keyshortcuts="Control+Shift+P"
-          >
-            <Pause className="h-4 w-4" aria-hidden /> Pause
-          </Button>
-        ) : null}
-        {status === "paused" || status === "reconnecting" ? (
-          <Button
-            size="sm"
-            onClick={resume}
-            disabled={conn !== "open"}
-            aria-keyshortcuts="Control+Shift+P"
-          >
-            <Play className="h-4 w-4" aria-hidden /> Resume
-          </Button>
-        ) : null}
-        {status === "ended" ? (
-          <Button size="sm" onClick={() => go({ name: "history" })}>
-            <X className="h-4 w-4" aria-hidden /> Close
-          </Button>
-        ) : (
-          <Button
-            variant="danger"
-            size="sm"
-            onClick={() => setConfirmEnd(true)}
-            aria-keyshortcuts="Control+Shift+E"
-          >
-            <Square className="h-4 w-4" aria-hidden /> End
-          </Button>
-        )}
+          <Badge tone={statusTone(status)}>{status}</Badge>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {status !== "ended" ? <ByokControl sessionId={sessionId} /> : null}
+            {showPresenter || answersRedacted ? (
+              <PresenterControl
+                sessionId={sessionId}
+                available={showPresenter}
+                privateApproved={privateApproved}
+                answersRedacted={answersRedacted}
+                onAnswersRedacted={changeAnswersRedaction}
+                refreshApproval={refreshPresenterApproval}
+                screenshotAllowed={screenshotAllowed}
+              />
+            ) : null}
+          </div>
+        </div>
       </header>
 
       {connBanner ? (
@@ -448,16 +460,16 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
         ) : null,
       )}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="session-workspace__body flex min-h-0 flex-1">
         {!collapsed ? (
           <section
             aria-label="Transcript"
-            className="flex w-[38%] min-w-72 flex-col border-r border-line"
+            className="session-transcript flex min-h-0 min-w-0 flex-col border-r border-line"
           >
             <TranscriptPanel />
           </section>
         ) : null}
-        <section aria-label="Coaching" className="flex min-w-0 flex-1 flex-col">
+        <section aria-label="Coaching" className="flex min-h-0 min-w-0 flex-1 flex-col">
           <CoachingPanel sessionId={sessionId} answersRedacted={answersRedacted} />
         </section>
       </div>
@@ -471,7 +483,12 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       />
 
       <footer className="flex flex-wrap items-center gap-4 border-t border-line bg-surface px-5 py-1.5 text-xs text-muted">
-        <span>
+        <span className="inline-flex items-center gap-1.5">
+          {conn === "open" ? (
+            <Wifi aria-hidden className="size-3.5 text-accent" />
+          ) : (
+            <WifiOff aria-hidden className="size-3.5 text-warn" />
+          )}
           Connection: <span className={conn === "open" ? "text-accent" : "text-warn"}>{conn}</span>
         </span>
         <span>

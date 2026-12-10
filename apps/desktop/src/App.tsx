@@ -38,7 +38,7 @@ export function App() {
   }, [go, route.name]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-bg text-fg">
+    <div className="workspace-shell">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
@@ -46,7 +46,7 @@ export function App() {
         Skip to content
       </a>
       <Sidebar />
-      <main id="main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <main id="main" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {health.isError ? (
           <div className="p-4 pb-0">
             <Banner tone="danger" title="Backend offline">
@@ -59,8 +59,8 @@ export function App() {
         {route.name === "session" ? (
           <SessionPage key={route.sessionId} sessionId={route.sessionId} />
         ) : (
-          <div className="flex-1 overflow-y-auto">
-            <div className="mx-auto max-w-5xl p-8">
+          <div key={route.name} className="flex-1 overflow-y-auto">
+            <div className="workspace-page">
               {route.name === "home" && <HomePage />}
               {route.name === "new-session" && <NewSessionPage initialMode={route.mode} />}
               {route.name === "practice" && <PracticePage />}
