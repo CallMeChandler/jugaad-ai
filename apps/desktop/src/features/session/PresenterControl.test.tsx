@@ -206,7 +206,7 @@ describe("PresenterControl instructions", () => {
     expect(rule.getByText("Window class (application)")).toBeVisible();
     expect(rule.getByText("Jugaad AI Private Presenter")).toBeVisible();
     expect(rule.getByText("Exact Match")).toBeVisible();
-    expect(rule.getByText("Apply Initially")).toBeVisible();
+    expect(rule.getByText("Skip switcher").closest("p")).toHaveTextContent("Apply Initially");
     expect(rule.getByText(/Check the audience view every time/)).toBeVisible();
     expect(verify).not.toHaveBeenCalled();
   });

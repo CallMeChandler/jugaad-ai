@@ -46,6 +46,8 @@ Windows requests always-on-top when opening the dedicated private Presenter. On 
 
 Pinning applies to normal windows on the current desktop. An active fullscreen window can cover Presenter, and switching to a different virtual desktop can move it out of view. Use a maximized meeting window for ordinary app and browser-tab switching. [KWin stacking layers](https://github.com/KDE/kwin/blob/v6.8.3/src/window.cpp#L539-L551)
 
+To leave Private Presenter out of KDE’s Alt+Tab list, optionally add **Skip switcher → Apply Initially → Yes** to the same exact-title rule. Keep its Task Manager entry so the window remains accessible from the desktop panel. The main window drops out of Alt+Tab while it is minimized to the tray. [KWin rule properties](https://github.com/KDE/kwin/blob/v6.8.3/src/kcms/rules/rulesmodel.cpp#L520-L534)
+
 KWin applies the exclusion flag to its own screenshots and compatible display streams. Confirm the share in the meeting app and check any screenshot tool you plan to use. [KWin screenshots](https://github.com/KDE/kwin/blob/v6.8.3/src/plugins/screenshot/screenshot.cpp#L32-L44) · [KWin display capture](https://github.com/KDE/kwin/blob/v6.8.3/src/plugins/screencast/filteredsceneview.cpp#L13-L35)
 
 For continuous suggestions, enable **Automatic suggestions** at session setup and select the consented audio input when starting the session. On Linux, choose the output that plays meeting audio under **Settings → Audio devices** before selecting system audio at session start. The main Jugaad window keeps capture, transcription and session controls. The verified Presenter follows the latest detected question and its streamed answer as focus moves between apps. Pausing, ending or leaving the Jugaad session stops capture as before.

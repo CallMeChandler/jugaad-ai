@@ -97,6 +97,11 @@ function KdePrivatePresenterHelp() {
           </li>
         </ol>
         <p className="mt-2">
+          To keep Private Presenter out of Alt+Tab, add <b>Skip switcher</b> to this exact-title
+          rule and set it to <b>Apply Initially</b> and <b>Yes</b>. Keep its Task Manager entry for
+          access from the desktop panel.
+        </p>
+        <p className="mt-2">
           Check the audience view every time you share, even with a saved rule.
         </p>
       </details>
