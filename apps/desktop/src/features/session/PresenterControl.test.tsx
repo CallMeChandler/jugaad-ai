@@ -203,10 +203,13 @@ describe("PresenterControl instructions", () => {
     expect(disclosure).not.toHaveAttribute("open");
     await user.click(summary);
     const rule = within(disclosure);
-    expect(rule.getByText("Window class (application)")).toBeVisible();
-    expect(rule.getByText("Jugaad AI Private Presenter")).toBeVisible();
+    expect(rule.getByText("Window class (application)").closest("li")).toHaveTextContent(
+      "Jugaad AI Private Presenter",
+    );
     expect(rule.getByText("Exact Match")).toBeVisible();
     expect(rule.getByText("Skip switcher").closest("p")).toHaveTextContent("Apply Initially");
+    expect(rule.getByText("Jugaad AI Presenter")).toBeVisible();
+    expect(rule.getByText("Minimize to tray")).toBeVisible();
     expect(rule.getByText(/Check the audience view every time/)).toBeVisible();
     expect(verify).not.toHaveBeenCalled();
   });

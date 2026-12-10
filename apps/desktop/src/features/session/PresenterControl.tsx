@@ -99,8 +99,15 @@ function KdePrivatePresenterHelp() {
         </ol>
         <p className="mt-2">
           To keep Private Presenter out of Alt+Tab, add <b>Skip switcher</b> to this exact-title
-          rule and set it to <b>Apply Initially</b> and <b>Yes</b>. Keep its Task Manager entry for
-          access from the desktop panel.
+          rule and set it to <b>Apply Initially</b> and <b>Yes</b>. Close and reopen Private
+          Presenter to apply the rule. Its Task Manager entry provides access from the desktop
+          panel.
+        </p>
+        <p className="mt-2">
+          In the window list, <b>Jugaad AI Presenter</b> is the ordinary window. Use{" "}
+          <b>Check same-display visibility</b> to open <b>Jugaad AI Private Presenter</b>. If you
+          see <b>Jugaad AI</b> after a screenshot request, use <b>Minimize to tray</b> in the
+          session window.
         </p>
         <p className="mt-2">
           Check the audience view every time you share, even with a saved rule.
