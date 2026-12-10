@@ -25,6 +25,8 @@ export interface PlatformInfo {
   arch: string;
   capture_backends: string[];
   capabilities: PlatformCapabilities;
+  /** Linux desktop family from the desktop binary; absent/null elsewhere. */
+  desktop?: "kde" | "gnome" | "other" | null;
 }
 
 /** The browser preview has no native capture; only the browser's own screen picker. */
@@ -33,6 +35,7 @@ export function browserPreviewInfo(): PlatformInfo {
   return {
     os: "browser",
     arch: "",
+    desktop: null,
     capture_backends: [],
     capabilities: {
       microphone: {

@@ -33,6 +33,11 @@ function PresenterAnswer({ answer }: { answer: NonNullable<PresenterFrame["answe
           <span className="text-sm text-muted">{answer.model_label}</span>
         ) : null}
       </div>
+      {answer.status === "failed" ? (
+        <p role="alert" className="text-sm text-danger">
+          {answer.error ?? "The answer failed."} Retry from the session window.
+        </p>
+      ) : null}
       {answer.markdown ? (
         <Markdown text={answer.markdown} />
       ) : answer.status === "streaming" ? (

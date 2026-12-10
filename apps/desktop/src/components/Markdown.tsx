@@ -11,7 +11,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 
-import { runnableLanguage, useRunCode } from "../features/session/RunCode";
+import { runnableLanguage, useRunCode } from "../features/session/runCodeContext";
 import { parseFlowchart } from "../lib/flowchart";
 import { Flowchart } from "./Flowchart";
 

@@ -126,7 +126,13 @@ describe("presenter synchronization", () => {
     await expect(connection.open()).resolves.toBe(true);
     expect(bridge.open).toHaveBeenCalledWith(SESSION, {
       question: QUESTION.text,
-      answer: { markdown: "Start", status: "streaming", model_label: "Mock", is_mock: true },
+      answer: {
+        markdown: "Start",
+        status: "streaming",
+        model_label: "Mock",
+        is_mock: true,
+        error: null,
+      },
     });
 
     setSelected("Start here");
@@ -140,12 +146,47 @@ describe("presenter synchronization", () => {
         status: "streaming",
         model_label: "Mock",
         is_mock: true,
+        error: null,
       },
     });
 
     setSelected("Unrelated", QUESTION, "another-session");
     await vi.advanceTimersByTimeAsync(80);
     expect(bridge.update).toHaveBeenLastCalledWith(SESSION, { question: null, answer: null });
+  });
+
+  it("sends the failure reason, not partial text, for a failed answer", async () => {
+    setSelected("partial text");
+    const view = useSession.getState().view;
+    if (!view) throw new Error("view not set");
+    useSession.setState({
+      view: {
+        ...view,
+        answers: {
+          [ANSWER.answerId]: {
+            ...ANSWER,
+            text: "partial text",
+            status: "failed",
+            failure: {
+              code: "provider_timeout",
+              message: "The AI provider timed out.",
+              retryable: true,
+            },
+          },
+        },
+      },
+    });
+    await connection.open();
+    expect(bridge.open).toHaveBeenCalledWith(SESSION, {
+      question: QUESTION.text,
+      answer: {
+        markdown: "",
+        status: "failed",
+        model_label: "Mock",
+        is_mock: true,
+        error: "The AI provider timed out.",
+      },
+    });
   });
 
   it("bounds UTF-8 text at complete characters", async () => {

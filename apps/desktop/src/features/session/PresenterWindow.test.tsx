@@ -25,6 +25,7 @@ const completedAnswer: NonNullable<PresenterFrame["answer"]> = {
   status: "completed",
   model_label: "Example model",
   is_mock: false,
+  error: null,
 };
 
 const completed: PresenterSnapshot = {
@@ -68,6 +69,7 @@ describe("Presenter window", () => {
       status: "streaming" as const,
       model_label: "Example model",
       is_mock: true,
+      error: null,
     };
     vi.mocked(presenterSnapshot).mockResolvedValue({
       revision: 1,
@@ -102,10 +104,16 @@ describe("Presenter window", () => {
     act(() =>
       emit({
         revision: 5,
-        frame: { question: "Explain retries", answer: { ...answer, status: "failed" } },
+        frame: {
+          question: "Explain retries",
+          answer: { ...answer, status: "failed", error: "The AI provider timed out." },
+        },
       }),
     );
     expect(screen.getByRole("status")).toHaveTextContent("Failed");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The AI provider timed out. Retry from the session window.",
+    );
   });
 
   it("keeps model links, images and runnable code inert", async () => {

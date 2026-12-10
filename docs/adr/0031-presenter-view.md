@@ -6,7 +6,7 @@ Accepted on 2026-12-09.
 
 Presenter view is a separate read-only answer window for practice and authorized live desktop sessions. It mirrors the selected question and current answer from the main session. Use the main window to switch questions, request an answer, start or pause capture, or end the session. Live use requires the existing permission and consent flow.
 
-Rust owns one regular decorated window with a fixed label. Only the main webview can open, update or close it. The companion reads the latest versioned frame and receives coalesced revision notices. The frame contains only the displayed question, answer and model status. Rust bounds the frame and holds it in memory for the window lifetime. The companion opens no API or realtime session and receives no capture or credential permissions.
+Rust owns one regular decorated window with a fixed label. Only the main webview can open, update or close it. The companion reads the latest versioned frame and receives coalesced revision notices. The frame contains only the displayed question, answer and model status. Rust bounds the frame and holds it in memory for the window lifetime. The companion opens no API or realtime session: it is a separate page (`presenter.html`) whose bundle excludes the API and realtime client, and its capability grants only the two presenter read commands, so capture and credential commands are denied by Tauri. The app-wide CSP is shared, so this is a code-loading guarantee, not a network sandbox.
 
 ## Share a presentation on KDE Plasma Wayland
 

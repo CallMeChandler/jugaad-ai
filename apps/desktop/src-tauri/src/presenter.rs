@@ -15,6 +15,7 @@ const CLOSED_EVENT: &str = "presenter://closed";
 const MAX_QUESTION_BYTES: usize = 4 * 1024;
 const MAX_MARKDOWN_BYTES: usize = 256 * 1024;
 const MAX_MODEL_LABEL_BYTES: usize = 256;
+const MAX_ERROR_BYTES: usize = 1024;
 const MAX_SESSION_ID_BYTES: usize = 128;
 const MAX_REVISION: u64 = (1 << 53) - 1;
 
@@ -32,6 +33,9 @@ struct PresenterAnswer {
     status: AnswerStatus,
     model_label: String,
     is_mock: bool,
+    /// Short failure reason when `status` is `failed`.
+    #[serde(default)]
+    error: Option<String>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -253,6 +257,10 @@ fn validate_frame(frame: &PresenterFrame) -> NativeResult<()> {
         || frame.answer.as_ref().is_some_and(|answer| {
             answer.markdown.len() > MAX_MARKDOWN_BYTES
                 || answer.model_label.len() > MAX_MODEL_LABEL_BYTES
+                || answer
+                    .error
+                    .as_ref()
+                    .is_some_and(|e| e.len() > MAX_ERROR_BYTES)
         })
     {
         return Err(NativeError::InvalidArgument(
@@ -305,11 +313,12 @@ pub(crate) async fn presenter_open(
     }
 
     state.data().reserve(session_id, frame)?;
-    let presenter = WebviewWindow::builder(&app, PRESENTER, WebviewUrl::App("index.html".into()))
-        .title("Jugaad AI Presenter")
-        .inner_size(880.0, 620.0)
-        .min_inner_size(480.0, 360.0)
-        .build();
+    let presenter =
+        WebviewWindow::builder(&app, PRESENTER, WebviewUrl::App("presenter.html".into()))
+            .title("Jugaad AI Presenter")
+            .inner_size(880.0, 620.0)
+            .min_inner_size(480.0, 360.0)
+            .build();
     let window = match presenter {
         Ok(window) => window,
         Err(_) => {
@@ -539,7 +548,8 @@ mod tests {
                 "markdown": "An answer",
                 "status": "completed",
                 "model_label": "Example model",
-                "is_mock": true
+                "is_mock": true,
+                "error": null
             }
         });
         let frame: PresenterFrame = serde_json::from_value(source.clone()).unwrap();
@@ -566,6 +576,7 @@ mod tests {
                 status: AnswerStatus::Streaming,
                 model_label: "Example".into(),
                 is_mock: false,
+                error: None,
             }),
             ..PresenterFrame::default()
         };
@@ -574,6 +585,12 @@ mod tests {
         answer.markdown.clear();
         answer.model_label = "a".repeat(MAX_MODEL_LABEL_BYTES + 1);
         assert!(validate_frame(&large).is_err());
+        let answer = large.answer.as_mut().unwrap();
+        answer.model_label = "Example".into();
+        answer.error = Some("e".repeat(MAX_ERROR_BYTES + 1));
+        assert!(validate_frame(&large).is_err());
+        large.answer.as_mut().unwrap().error = Some("Provider timed out".into());
+        assert!(validate_frame(&large).is_ok());
     }
 
     #[test]

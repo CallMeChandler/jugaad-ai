@@ -59,6 +59,10 @@ function frameFor(sessionId: string): PresenterFrame {
           status: answer.status,
           model_label: boundedText(answer.modelLabel, 256),
           is_mock: answer.providerMode === "mock",
+          error:
+            answer.status === "failed" && answer.failure
+              ? boundedText(answer.failure.message, 1024)
+              : null,
         }
       : null,
   };
@@ -70,7 +74,8 @@ function sameFrame(a: PresenterFrame, b: PresenterFrame): boolean {
     a.answer?.markdown === b.answer?.markdown &&
     a.answer?.status === b.answer?.status &&
     a.answer?.model_label === b.answer?.model_label &&
-    a.answer?.is_mock === b.answer?.is_mock
+    a.answer?.is_mock === b.answer?.is_mock &&
+    a.answer?.error === b.answer?.error
   );
 }
 

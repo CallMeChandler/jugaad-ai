@@ -7,7 +7,7 @@
  */
 import type { RunOut } from "@jugaad/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "../../components/ui/button";
@@ -15,26 +15,9 @@ import { Dialog } from "../../components/ui/dialog";
 import { Field, Select, Textarea } from "../../components/ui/form";
 import { Badge, Banner } from "../../components/ui/misc";
 import { api, describeError } from "../../lib/api";
+import { RunCodeContext, runnableLanguage, useRunCode, type RunLanguage } from "./runCodeContext";
 
-export type RunLanguage = "python" | "cpp" | "java" | "javascript";
-
-const ALIASES: Record<string, RunLanguage> = {
-  python: "python",
-  py: "python",
-  python3: "python",
-  cpp: "cpp",
-  "c++": "cpp",
-  cc: "cpp",
-  java: "java",
-  javascript: "javascript",
-  js: "javascript",
-  node: "javascript",
-};
-
-/** Map a fenced-code language tag to a runnable language, or null. */
-export function runnableLanguage(tag: string): RunLanguage | null {
-  return ALIASES[tag.toLowerCase()] ?? null;
-}
+export { runnableLanguage, useRunCode, type RunLanguage };
 
 const LABEL: Record<RunLanguage, string> = {
   python: "Python",
@@ -42,17 +25,6 @@ const LABEL: Record<RunLanguage, string> = {
   java: "Java",
   javascript: "JavaScript",
 };
-
-interface RunCodeApi {
-  open: (language: RunLanguage, code: string) => void;
-}
-
-const RunCodeContext = createContext<RunCodeApi | null>(null);
-
-/** Null outside a session: code blocks then show no Run button. */
-export function useRunCode(): RunCodeApi | null {
-  return useContext(RunCodeContext);
-}
 
 export function RunCodeProvider({
   sessionId,

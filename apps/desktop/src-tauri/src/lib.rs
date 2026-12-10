@@ -75,6 +75,9 @@ struct PlatformInfo {
     arch: &'static str,
     capture_backends: Vec<&'static str>,
     capabilities: platform::Capabilities,
+    /// Linux desktop environment ("kde", "gnome", "other"); null elsewhere. Used only
+    /// to tailor sharing instructions.
+    desktop: Option<&'static str>,
 }
 
 #[tauri::command]
@@ -97,6 +100,11 @@ fn platform_info() -> PlatformInfo {
         arch: std::env::consts::ARCH,
         capture_backends: backends,
         capabilities: platform::capabilities(),
+        desktop: if cfg!(target_os = "linux") {
+            platform::linux_desktop(std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref())
+        } else {
+            None
+        },
     }
 }
 

@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/button";
 import { Dialog } from "../../components/ui/dialog";
 import { Banner } from "../../components/ui/misc";
 import { isTauri } from "../../lib/native";
+import { usePlatform } from "../../lib/platform";
 import { connectPresenter, type PresenterState } from "./presenterSync";
 
 export function PresenterControl({ sessionId }: { sessionId: string }) {
@@ -12,6 +13,8 @@ export function PresenterControl({ sessionId }: { sessionId: string }) {
   const connection = useRef<ReturnType<typeof connectPresenter> | null>(null);
   const [state, setState] = useState<PresenterState>({ phase: "connecting", error: null });
   const [openHelp, setOpenHelp] = useState(false);
+  const platform = usePlatform();
+  const kde = platform.data?.desktop === "kde";
 
   useEffect(() => {
     if (!native) return;
@@ -61,21 +64,38 @@ export function PresenterControl({ sessionId }: { sessionId: string }) {
       >
         {native ? (
           <div className="space-y-3 text-sm">
-            <p className="font-medium">Share a virtual screen in KDE Plasma</p>
-            <ol className="list-decimal space-y-2 pl-5 text-muted">
+            <p className="font-medium">Choose what your meeting shares</p>
+            <ul className="list-disc space-y-2 pl-5 text-muted">
               <li>
-                Start screen sharing in your meeting app and choose <b>Share virtual screen</b> in
-                the KDE picker.
+                Share a single window (for example your slides or editor) instead of the whole
+                screen, or share a monitor that Presenter is not on.
               </li>
               <li>
-                Open the title-bar menu of the app you want to share and use <b>Move to Screen</b>{" "}
-                to move it to the virtual display. Keep the Jugaad windows on your physical display.
+                Sharing the screen or monitor that shows Presenter shows Presenter to everyone in
+                the meeting.
               </li>
-              <li>
-                Check the meeting app’s sharing preview. The virtual display exists only during the
-                share.
-              </li>
-            </ol>
+              <li>Check the meeting app’s sharing preview before you start.</li>
+            </ul>
+            {kde ? (
+              <>
+                <p className="font-medium">KDE Plasma: share a virtual screen</p>
+                <ol className="list-decimal space-y-2 pl-5 text-muted">
+                  <li>
+                    Start screen sharing in your meeting app and choose <b>Share virtual screen</b>{" "}
+                    in the KDE picker.
+                  </li>
+                  <li>
+                    Open the title-bar menu of the app you want to share and use{" "}
+                    <b>Move to Screen</b> to move it to the virtual display. Keep the Jugaad windows
+                    on your physical display.
+                  </li>
+                  <li>
+                    Check the meeting app’s sharing preview. The virtual display exists only during
+                    the share.
+                  </li>
+                </ol>
+              </>
+            ) : null}
             {state.error ? <Banner title="Presenter window">{state.error}</Banner> : null}
           </div>
         ) : (

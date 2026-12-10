@@ -8,6 +8,8 @@ export interface PresenterFrame {
     status: "streaming" | "completed" | "cancelled" | "failed";
     model_label: string;
     is_mock: boolean;
+    /** Short failure reason when status is "failed". */
+    error: string | null;
   } | null;
 }
 

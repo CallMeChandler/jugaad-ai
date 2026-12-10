@@ -112,6 +112,25 @@ pub fn capabilities() -> Capabilities {
     capabilities_for(std::env::consts::OS)
 }
 
+/// Normalise `XDG_CURRENT_DESKTOP` (a colon-separated list such as "KDE" or
+/// "ubuntu:GNOME") to the families the UI has instructions for.
+pub fn linux_desktop(value: Option<&str>) -> Option<&'static str> {
+    let value = value?.trim();
+    if value.is_empty() {
+        return None;
+    }
+    let parts = value.split(':').map(str::to_ascii_lowercase);
+    let mut kind = "other";
+    for part in parts {
+        match part.as_str() {
+            "kde" => return Some("kde"),
+            "gnome" => kind = "gnome",
+            _ => {}
+        }
+    }
+    Some(kind)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,5 +171,14 @@ mod tests {
             SystemAudioMethod::Unavailable => "none",
         };
         assert_eq!(c.system_audio.method, expected);
+    }
+
+    #[test]
+    fn linux_desktop_families() {
+        assert_eq!(linux_desktop(Some("KDE")), Some("kde"));
+        assert_eq!(linux_desktop(Some("ubuntu:GNOME")), Some("gnome"));
+        assert_eq!(linux_desktop(Some("Hyprland")), Some("other"));
+        assert_eq!(linux_desktop(Some("")), None);
+        assert_eq!(linux_desktop(None), None);
     }
 }
