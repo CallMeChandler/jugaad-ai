@@ -1,0 +1,26 @@
+{
+  "id": "evt_test_0002",
+  "object": "event",
+  "type": "customer.subscription.created",
+  "livemode": false,
+  "created": 1796083201,
+  "data": {
+    "object": {
+      "id": "sub_test_replay1",
+      "object": "subscription",
+      "customer": "cus_test_replay",
+      "status": "active",
+      "cancel_at_period_end": false,
+      "items": {
+        "data": [
+          {
+            "price": {
+              "id": "price_test_pro"
+            },
+            "current_period_end": 1798761600
+          }
+        ]
+      }
+    }
+  }
+}

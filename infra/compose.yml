@@ -1,0 +1,27 @@
+# Local infrastructure only. Not used by the default in-memory mock mode.
+#   docker compose --env-file .env -f infra/compose.yml up -d postgres
+# Then set JUGAAD_STORAGE=postgres and JUGAAD_DATABASE_URL in .env and run
+# `uv run alembic upgrade head` in services/api. Without Docker, see
+# scripts/local-postgres.sh. This compose file is untested (no Docker on the dev host).
+name: jugaad-local
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_DB: jugaad
+      POSTGRES_USER: jugaad
+      # No default credential: set JUGAAD_PG_PASSWORD in your gitignored .env.
+      POSTGRES_PASSWORD: ${JUGAAD_PG_PASSWORD:?set JUGAAD_PG_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432" # loopback only
+    volumes:
+      - jugaad-pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jugaad -d jugaad"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  jugaad-pg:

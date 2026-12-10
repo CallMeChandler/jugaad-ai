@@ -1,0 +1,1047 @@
+{
+  "version": 2,
+  "description": "Original synthetic practice question bank for the mock interviewer, tests and offline demo. Questions, hints, rubric dimensions, signals, probes and drills were written for this project. Signals are case-insensitive phrases; a trailing * matches any word ending and <number> matches a number. They are heuristics for locating evidence in the candidate's own words, not a measure of answer quality.",
+  "tracks": {
+    "general": "Software engineer",
+    "backend": "Backend engineer",
+    "data": "Data / ML engineer",
+    "manager": "Engineering manager"
+  },
+  "questions": [
+    {
+      "id": "beh-intro",
+      "kind": "personal",
+      "difficulty": "easy",
+      "roles": ["backend", "general", "data", "manager"],
+      "text": "Tell me about yourself and what you have been working on recently.",
+      "hints": [
+        "Keep it to about 90 seconds: present, past, why this role.",
+        "Pick one project you can go deep on if asked."
+      ],
+      "rubric": [
+        {
+          "id": "structure",
+          "label": "Clear present/past/next structure",
+          "signals": ["currently", "right now", "these days", "previously", "before that", "started", "next"],
+          "probe": "What are you focused on right now, and how did you get there?",
+          "drill": "Write a three-part introduction (now, before, next) and time it at 90 seconds."
+        },
+        {
+          "id": "recent_work",
+          "label": "Specific recent work",
+          "signals": ["project", "built", "shipped", "launched", "working on", "worked on", "migrat*", "own*"],
+          "probe": "Which recent project are you most proud of, and what was your part in it?",
+          "drill": "Pick one recent project and describe your own contribution in two sentences."
+        },
+        {
+          "id": "impact",
+          "label": "Concrete outcome or scale",
+          "signals": ["<number>", "reduced", "improved", "increased", "saved", "users", "customers"],
+          "probe": "What changed because of that work? Any numbers you can share?",
+          "drill": "Add one measurable outcome (time, cost, users, errors) to each project you mention."
+        },
+        {
+          "id": "role_link",
+          "label": "Link to this role",
+          "signals": ["this role", "this team", "this position", "your team", "interested in", "looking for", "excited"],
+          "probe": "How does that background connect to this role?",
+          "drill": "End your introduction with one sentence on why this role is the next step."
+        }
+      ]
+    },
+    {
+      "id": "beh-why-role",
+      "kind": "personal",
+      "difficulty": "easy",
+      "roles": ["general", "data", "manager"],
+      "text": "Why are you interested in this role?",
+      "hints": [
+        "Connect something specific about the work to something specific about you.",
+        "Avoid only talking about what you want to get; say what you would bring."
+      ],
+      "rubric": [
+        {
+          "id": "specific_interest",
+          "label": "Specific interest in the work or product",
+          "signals": ["product", "mission", "customers", "problem", "domain", "scale", "users"],
+          "probe": "What specifically about the work here caught your attention?",
+          "drill": "Read the job description and list two specific responsibilities you want to own."
+        },
+        {
+          "id": "skill_match",
+          "label": "Matching skills or experience",
+          "signals": ["experience", "background", "skills", "worked with", "worked on", "I have"],
+          "probe": "Which part of your experience would help you most in this role?",
+          "drill": "Map three requirements in the job description to one piece of your own experience each."
+        },
+        {
+          "id": "growth",
+          "label": "What you want to learn",
+          "signals": ["learn", "grow", "growth", "challenge", "develop"],
+          "probe": "What would you hope to learn in your first year?",
+          "drill": "Name one skill you want to build in this role and why it matters to you."
+        }
+      ]
+    },
+    {
+      "id": "beh-conflict",
+      "kind": "behavioral",
+      "difficulty": "medium",
+      "roles": ["backend", "general", "data"],
+      "text": "Tell me about a time you disagreed with a product manager.",
+      "hints": [
+        "Use STAR: situation, task, action, result.",
+        "Show how you understood their goal, not only yours.",
+        "End with a measurable result or what you learned."
+      ],
+      "rubric": [
+        {
+          "id": "situation",
+          "label": "Situation and stakes",
+          "signals": ["we were", "the team", "deadline", "launch", "release", "at the time", "situation"],
+          "probe": "Can you set the scene a little more? What was at stake?",
+          "drill": "Practise a two-sentence situation statement: who, what, and why it mattered."
+        },
+        {
+          "id": "own_action",
+          "label": "Your own actions",
+          "signals": ["I proposed", "I suggested", "I wrote", "I set up", "I scheduled", "I asked", "I showed", "I built", "I explained", "I decided"],
+          "probe": "What did you personally do, as opposed to the team?",
+          "drill": "Rewrite the action part of the story using 'I' statements for your own steps."
+        },
+        {
+          "id": "collaboration",
+          "label": "Understanding the other side",
+          "signals": ["their goal", "their concern", "understand*", "listened", "compromise", "aligned", "agreed", "together", "trade-off", "tradeoff"],
+          "probe": "What was the product manager trying to achieve, and how did you account for it?",
+          "drill": "For a past disagreement, write down the other person's goal in their own terms."
+        },
+        {
+          "id": "result",
+          "label": "Outcome",
+          "signals": ["<number>", "result", "outcome", "shipped", "launched", "reduced", "increased", "in the end", "ended up"],
+          "probe": "How did it turn out?",
+          "drill": "Close each STAR story with a concrete result, ideally with a number."
+        },
+        {
+          "id": "reflection",
+          "label": "Reflection",
+          "signals": ["learned", "learnt", "next time", "in hindsight", "differently", "takeaway", "lesson"],
+          "probe": "What would you do differently next time?",
+          "drill": "Add one sentence on what you learned to each behavioral story."
+        }
+      ]
+    },
+    {
+      "id": "beh-failure",
+      "kind": "behavioral",
+      "difficulty": "medium",
+      "roles": ["backend", "general", "data"],
+      "text": "Describe a production incident you were involved in and what you changed afterwards.",
+      "hints": [
+        "Separate detection, mitigation and prevention.",
+        "Be specific about your own role."
+      ],
+      "rubric": [
+        {
+          "id": "timeline",
+          "label": "Detection and mitigation timeline",
+          "signals": ["alert*", "paged", "noticed", "detected", "rolled back", "rollback", "mitigat*", "minutes", "hours"],
+          "probe": "How was the incident detected, and how long did mitigation take?",
+          "drill": "Write the incident as a timeline: detect, mitigate, resolve, follow up."
+        },
+        {
+          "id": "own_role",
+          "label": "Your role",
+          "signals": ["I was on call", "on-call", "on call", "I investigated", "I led", "I rolled", "I found", "I wrote", "my role"],
+          "probe": "What was your specific role during the incident?",
+          "drill": "Describe your part of an incident in three 'I' statements."
+        },
+        {
+          "id": "root_cause",
+          "label": "Root cause",
+          "signals": ["root cause", "caused by", "because", "the cause", "turned out"],
+          "probe": "What was the underlying cause?",
+          "drill": "Practise the five-whys on one past incident."
+        },
+        {
+          "id": "prevention",
+          "label": "Prevention afterwards",
+          "signals": ["postmortem", "post-mortem", "added", "test*", "monitor*", "runbook", "guardrail", "prevent*", "afterwards"],
+          "probe": "What did you change so it would not happen again?",
+          "drill": "List the follow-up actions from one incident and say which ones you owned."
+        },
+        {
+          "id": "blameless",
+          "label": "Blameless framing",
+          "signals": ["blameless", "process", "system", "we learned", "not about blame", "no one", "the team"],
+          "probe": "How did the team talk about the incident afterwards?",
+          "drill": "Retell an incident focusing on systems and processes rather than individuals."
+        }
+      ]
+    },
+    {
+      "id": "beh-deadline",
+      "kind": "behavioral",
+      "difficulty": "easy",
+      "roles": ["general", "data", "backend"],
+      "text": "Tell me about a time you had to deliver something under a tight deadline.",
+      "hints": [
+        "What did you decide not to do?",
+        "How did you keep people informed?"
+      ],
+      "rubric": [
+        {
+          "id": "scope",
+          "label": "Scoping and prioritisation",
+          "signals": ["prioriti*", "cut", "scope", "must-have", "must have", "descoped", "minimum", "mvp"],
+          "probe": "What did you decide to leave out, and why?",
+          "drill": "For a past project, list what was must-have versus nice-to-have."
+        },
+        {
+          "id": "communication",
+          "label": "Communication",
+          "signals": ["updated", "communicat*", "stakeholder*", "told", "status", "daily", "expectations"],
+          "probe": "How did you keep stakeholders informed?",
+          "drill": "Practise a one-paragraph status update that states risk and next step."
+        },
+        {
+          "id": "result",
+          "label": "Outcome",
+          "signals": ["<number>", "delivered", "shipped", "on time", "launched", "met the deadline", "missed"],
+          "probe": "Did you make the deadline? What happened next?",
+          "drill": "End the story with whether the deadline was met and the effect on users."
+        }
+      ]
+    },
+    {
+      "id": "beh-feedback",
+      "kind": "behavioral",
+      "difficulty": "medium",
+      "roles": ["general", "manager", "data"],
+      "text": "Describe a time you received critical feedback. What did you do with it?",
+      "hints": [
+        "Quote the feedback briefly and honestly.",
+        "Show the change you made and how you checked it worked."
+      ],
+      "rubric": [
+        {
+          "id": "feedback",
+          "label": "The feedback itself",
+          "signals": ["feedback", "told me", "said that", "pointed out", "review"],
+          "probe": "What exactly was the feedback?",
+          "drill": "State a piece of feedback you received in one neutral sentence."
+        },
+        {
+          "id": "change",
+          "label": "Concrete change",
+          "signals": ["I started", "I changed", "I began", "now I", "I stopped", "I made a point", "habit"],
+          "probe": "What did you do differently afterwards?",
+          "drill": "Describe one behaviour you changed and when you first applied it."
+        },
+        {
+          "id": "evidence",
+          "label": "Evidence the change worked",
+          "signals": ["<number>", "later", "since then", "improved", "next review", "follow-up", "follow up"],
+          "probe": "How did you know the change made a difference?",
+          "drill": "Find one observable sign that a change you made worked."
+        }
+      ]
+    },
+    {
+      "id": "mgr-underperformer",
+      "kind": "behavioral",
+      "difficulty": "hard",
+      "roles": ["manager"],
+      "text": "How did you handle a team member who was consistently missing expectations?",
+      "hints": [
+        "Start with how you made expectations explicit.",
+        "Cover support offered, timeline, and the outcome either way."
+      ],
+      "rubric": [
+        {
+          "id": "expectations",
+          "label": "Explicit expectations",
+          "signals": ["expectation*", "goals", "clear", "written", "documented", "criteria"],
+          "probe": "How did you make the expectations clear and measurable?",
+          "drill": "Write the expectations for one role as three observable outcomes."
+        },
+        {
+          "id": "root_cause",
+          "label": "Understanding the cause",
+          "signals": ["one-on-one", "1:1", "one on one", "asked", "understand*", "personal", "context", "why"],
+          "probe": "What did you learn about why it was happening?",
+          "drill": "List three questions you would ask in a first one-on-one about performance."
+        },
+        {
+          "id": "support",
+          "label": "Support and plan",
+          "signals": ["plan", "support", "mentor*", "pair*", "coach*", "check-in", "check in", "weekly"],
+          "probe": "What support and timeline did you put in place?",
+          "drill": "Outline a 30-day support plan with weekly check-ins."
+        },
+        {
+          "id": "outcome",
+          "label": "Outcome and follow-through",
+          "signals": ["improved", "turned around", "moved", "transition*", "role change", "parted", "outcome", "result"],
+          "probe": "What was the outcome, and what would you do differently?",
+          "drill": "Describe both possible outcomes of a performance plan and how you would handle each."
+        }
+      ]
+    },
+    {
+      "id": "mgr-priorities",
+      "kind": "behavioral",
+      "difficulty": "medium",
+      "roles": ["manager"],
+      "text": "Two senior stakeholders want conflicting priorities for your team next quarter. How do you decide?",
+      "hints": [
+        "What information would you gather first?",
+        "Who should make the final call if you cannot agree?"
+      ],
+      "rubric": [
+        {
+          "id": "information",
+          "label": "Gathering information",
+          "signals": ["impact", "data", "cost", "effort", "estimate*", "goals", "okr*", "metrics"],
+          "probe": "What information would you use to compare the two requests?",
+          "drill": "Build a simple impact-versus-effort table for two competing projects."
+        },
+        {
+          "id": "alignment",
+          "label": "Aligning stakeholders",
+          "signals": ["meeting", "together", "both", "align*", "transparen*", "trade-off", "tradeoff"],
+          "probe": "How would you bring the two stakeholders together?",
+          "drill": "Draft a short message presenting a trade-off to two stakeholders."
+        },
+        {
+          "id": "escalation",
+          "label": "Decision owner and escalation",
+          "signals": ["escalat*", "my manager", "leadership", "decision", "decide", "owner"],
+          "probe": "If they still disagree, who decides and how?",
+          "drill": "Identify the decision owner for a past conflict and how it was escalated."
+        }
+      ]
+    },
+    {
+      "id": "code-two-sum",
+      "kind": "coding",
+      "difficulty": "easy",
+      "roles": ["backend", "general", "data"],
+      "text": "Given an array of integers and a target, return the indices of the two numbers that add up to the target.",
+      "hints": [
+        "What does a brute-force pair check cost?",
+        "Can you remember values you have already seen?",
+        "A hash map from value to index gives O(n)."
+      ],
+      "rubric": [
+        {
+          "id": "clarify",
+          "label": "Clarifying questions",
+          "signals": ["duplicate*", "no solution", "exactly one", "assume", "negative", "sorted"],
+          "probe": "What would you return if no pair exists, or if values repeat?",
+          "drill": "Before coding, list three clarifying questions for any array problem."
+        },
+        {
+          "id": "brute_force",
+          "label": "Brute-force baseline",
+          "signals": ["brute force", "brute-force", "nested loop*", "every pair", "o(n^2)", "o(n²)", "quadratic"],
+          "probe": "What is the simplest correct approach, and what does it cost?",
+          "drill": "State a brute-force solution and its complexity before optimising."
+        },
+        {
+          "id": "hash_map",
+          "label": "Hash map optimisation",
+          "signals": ["hash map", "hashmap", "dictionary", "dict", "hash table", "seen", "complement"],
+          "probe": "Can you avoid checking every pair?",
+          "drill": "Practise the 'complement lookup' pattern on two more problems."
+        },
+        {
+          "id": "complexity",
+          "label": "Correct complexity",
+          "signals": ["o(n)", "linear", "space", "time complexity"],
+          "probe": "What are the time and space costs of your final approach?",
+          "drill": "State time and space complexity for every solution you write."
+        },
+        {
+          "id": "edge_cases",
+          "label": "Edge cases and tests",
+          "signals": ["edge case*", "empty", "single element", "same element", "test*", "overflow"],
+          "probe": "Which inputs would you test first?",
+          "drill": "Write three edge-case tests before running your solution."
+        }
+      ]
+    },
+    {
+      "id": "code-brackets",
+      "kind": "coding",
+      "difficulty": "easy",
+      "roles": ["general", "data"],
+      "text": "Given a string containing only the characters ()[]{}, decide whether the brackets are balanced.",
+      "hints": [
+        "Which bracket must close first?",
+        "A last-in, first-out structure fits that rule."
+      ],
+      "rubric": [
+        {
+          "id": "stack",
+          "label": "Stack-based approach",
+          "signals": ["stack", "push", "pop", "last in", "lifo"],
+          "probe": "Which data structure tracks the most recent unmatched bracket?",
+          "drill": "Solve two more problems with an explicit stack."
+        },
+        {
+          "id": "matching",
+          "label": "Matching pairs",
+          "signals": ["matching", "pair*", "map", "opening", "closing", "corresponding"],
+          "probe": "How do you check a closing bracket matches the right opener?",
+          "drill": "Write the matching table for the three bracket types first, then the loop."
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity",
+          "signals": ["o(n)", "linear", "space"],
+          "probe": "What are the time and space costs?",
+          "drill": "State time and space complexity for every solution you write."
+        },
+        {
+          "id": "edge_cases",
+          "label": "Edge cases",
+          "signals": ["empty", "odd length", "leftover", "stack is empty", "remaining", "test*"],
+          "probe": "What happens with an empty string, or a string that starts with a closing bracket?",
+          "drill": "List the edge cases for any string-scanning problem before coding."
+        }
+      ]
+    },
+    {
+      "id": "code-lru",
+      "kind": "coding",
+      "difficulty": "medium",
+      "roles": ["backend", "general"],
+      "text": "Implement an LRU cache with get and put in O(1) time.",
+      "hints": [
+        "You need O(1) lookup and O(1) recency updates.",
+        "Combine a hash map with a doubly linked list.",
+        "Python's OrderedDict offers move_to_end."
+      ],
+      "rubric": [
+        {
+          "id": "structure",
+          "label": "Data structure choice",
+          "signals": ["hash map", "hashmap", "dict*", "linked list", "doubly", "ordereddict", "ordered dict"],
+          "probe": "Which data structures give you O(1) lookup and O(1) recency updates?",
+          "drill": "Explain why a hash map alone is not enough for LRU ordering."
+        },
+        {
+          "id": "eviction",
+          "label": "Eviction correctness",
+          "signals": ["evict*", "least recently", "tail", "head", "popitem", "remove the oldest", "move_to_end"],
+          "probe": "What happens on put when the cache is full?",
+          "drill": "Trace get/put on a capacity-2 cache by hand for five operations."
+        },
+        {
+          "id": "complexity",
+          "label": "O(1) operations",
+          "signals": ["o(1)", "constant time"],
+          "probe": "Why are both get and put O(1) in your design?",
+          "drill": "Justify the complexity of each operation in one sentence."
+        },
+        {
+          "id": "capacity",
+          "label": "Capacity edge cases",
+          "signals": ["capacity", "zero", "update existing", "existing key", "already present"],
+          "probe": "What happens with capacity zero, or when putting a key that already exists?",
+          "drill": "Add tests for capacity 0, capacity 1 and updating an existing key."
+        },
+        {
+          "id": "tests",
+          "label": "Testing plan",
+          "signals": ["test*", "assert", "example"],
+          "probe": "How would you test this?",
+          "drill": "Write a small test sequence that checks eviction order."
+        }
+      ]
+    },
+    {
+      "id": "code-intervals",
+      "kind": "coding",
+      "difficulty": "medium",
+      "roles": ["general", "backend", "data"],
+      "text": "Given a list of time intervals, merge all overlapping intervals.",
+      "hints": [
+        "Would a particular order make overlaps easier to see?",
+        "After sorting by start, compare each interval with the last merged one."
+      ],
+      "rubric": [
+        {
+          "id": "sort",
+          "label": "Sort by start",
+          "signals": ["sort*", "by start", "start time", "ordered"],
+          "probe": "What preprocessing makes overlaps adjacent?",
+          "drill": "Practise 'sort first' on two more interval problems."
+        },
+        {
+          "id": "merge_rule",
+          "label": "Correct merge rule",
+          "signals": ["overlap*", "max(", "maximum", "end time", "extend", "last merged", "previous end"],
+          "probe": "How exactly do you decide two intervals overlap, and what is the merged end?",
+          "drill": "Write the overlap condition and test it on touching intervals like [1,2],[2,3]."
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity",
+          "signals": ["o(n log n)", "n log n", "nlogn", "o(n)"],
+          "probe": "What is the overall complexity, including the sort?",
+          "drill": "Include sorting cost when stating complexity."
+        },
+        {
+          "id": "edge_cases",
+          "label": "Edge cases",
+          "signals": ["empty", "touching", "contained", "nested", "single interval", "test*"],
+          "probe": "What about intervals fully contained in another?",
+          "drill": "List four interval edge cases: empty, single, touching, nested."
+        }
+      ]
+    },
+    {
+      "id": "code-top-k",
+      "kind": "coding",
+      "difficulty": "medium",
+      "roles": ["data", "general"],
+      "text": "Return the k most frequent words from a large log file.",
+      "hints": [
+        "First count; then think about selecting the top k without sorting everything.",
+        "A size-k min-heap keeps memory bounded during selection."
+      ],
+      "rubric": [
+        {
+          "id": "counting",
+          "label": "Frequency counting",
+          "signals": ["count*", "counter", "hash map", "hashmap", "dict*", "frequenc*"],
+          "probe": "How do you get the frequency of each word?",
+          "drill": "Implement a word counter that streams lines instead of loading the file."
+        },
+        {
+          "id": "selection",
+          "label": "Top-k selection",
+          "signals": ["heap", "priority queue", "heapq", "nlargest", "bucket", "quickselect"],
+          "probe": "How do you pick the top k without sorting all words?",
+          "drill": "Compare heap, bucket and full-sort selection on paper."
+        },
+        {
+          "id": "scale",
+          "label": "Large-input handling",
+          "signals": ["stream*", "memory", "chunk*", "doesn't fit", "does not fit", "disk", "external", "map reduce", "mapreduce", "shard*"],
+          "probe": "What changes if the distinct words do not fit in memory?",
+          "drill": "Sketch a two-pass approach for counts that do not fit in memory."
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity",
+          "signals": ["o(n log k)", "n log k", "o(n)", "log k"],
+          "probe": "What is the complexity of your selection step?",
+          "drill": "State complexity in terms of both n and k."
+        },
+        {
+          "id": "ties",
+          "label": "Ties and normalisation",
+          "signals": ["tie*", "lowercase", "case", "punctuation", "normali*", "alphabetical"],
+          "probe": "How do you handle ties, capitalisation and punctuation?",
+          "drill": "Write the normalisation rules before counting."
+        }
+      ]
+    },
+    {
+      "id": "code-course-order",
+      "kind": "coding",
+      "difficulty": "hard",
+      "roles": ["general", "backend"],
+      "text": "Given a number of courses and a list of prerequisite pairs, return an order in which all courses can be taken, or report that it is impossible.",
+      "hints": [
+        "Model courses and prerequisites as a graph.",
+        "Which courses can be taken first?",
+        "Kahn's algorithm processes nodes with in-degree zero."
+      ],
+      "rubric": [
+        {
+          "id": "graph",
+          "label": "Graph model",
+          "signals": ["graph", "directed", "edge*", "adjacency", "node*", "vertex", "vertices"],
+          "probe": "How would you represent the prerequisites?",
+          "drill": "Translate two word problems into directed graphs."
+        },
+        {
+          "id": "topo",
+          "label": "Topological ordering",
+          "signals": ["topological", "topo", "in-degree", "indegree", "in degree", "kahn", "dfs", "post-order", "postorder"],
+          "probe": "Which algorithm produces a valid order?",
+          "drill": "Implement both Kahn's algorithm and DFS-based topological sort."
+        },
+        {
+          "id": "cycle",
+          "label": "Cycle detection",
+          "signals": ["cycle*", "impossible", "circular", "not all", "remaining", "visiting"],
+          "probe": "How do you know when no valid order exists?",
+          "drill": "Explain how each topological sort variant detects a cycle."
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity",
+          "signals": ["o(v + e)", "o(v+e)", "o(n + e)", "o(n+e)", "o(n + m)", "o(n+m)", "linear"],
+          "probe": "What is the complexity in terms of courses and prerequisites?",
+          "drill": "State graph algorithm complexity in V and E."
+        }
+      ]
+    },
+    {
+      "id": "tech-locking",
+      "kind": "technical",
+      "difficulty": "medium",
+      "roles": ["backend"],
+      "text": "Explain the difference between optimistic and pessimistic locking in PostgreSQL.",
+      "hints": [
+        "Think about when conflicts are detected.",
+        "Consider SELECT ... FOR UPDATE versus a version column."
+      ],
+      "rubric": [
+        {
+          "id": "definitions",
+          "label": "Definitions",
+          "signals": ["optimistic", "pessimistic", "lock up front", "conflict", "detect*"],
+          "probe": "In one sentence each, what do optimistic and pessimistic locking mean?",
+          "drill": "Explain both strategies in one sentence each without jargon."
+        },
+        {
+          "id": "mechanisms",
+          "label": "PostgreSQL mechanisms",
+          "signals": ["for update", "version column", "row lock", "xmin", "serializable", "advisory lock", "where version"],
+          "probe": "Which PostgreSQL features would you use for each?",
+          "drill": "Write the SQL for a version-column update and a SELECT ... FOR UPDATE."
+        },
+        {
+          "id": "tradeoff",
+          "label": "Contention trade-off",
+          "signals": ["contention", "high conflict", "low conflict", "throughput", "deadlock*", "blocking", "wait"],
+          "probe": "When would you prefer one over the other?",
+          "drill": "Describe one workload that suits each strategy."
+        },
+        {
+          "id": "retry",
+          "label": "Retry handling",
+          "signals": ["retry", "retries", "rows affected", "0 rows", "zero rows", "conflict error", "serialization failure"],
+          "probe": "What does the application do when an optimistic update fails?",
+          "drill": "Write the retry loop for an optimistic update with a retry limit."
+        }
+      ]
+    },
+    {
+      "id": "tech-idempotency",
+      "kind": "technical",
+      "difficulty": "medium",
+      "roles": ["backend"],
+      "text": "How do you make a payment API idempotent?",
+      "hints": [
+        "Where is the idempotency key stored and for how long?",
+        "What happens if two identical requests arrive concurrently?"
+      ],
+      "rubric": [
+        {
+          "id": "key",
+          "label": "Idempotency key",
+          "signals": ["idempotency key", "idempotency-key", "request id", "client-generated", "client generated", "unique key"],
+          "probe": "How does the server recognise a repeated request?",
+          "drill": "Explain who generates the idempotency key and why."
+        },
+        {
+          "id": "atomicity",
+          "label": "Atomic uniqueness",
+          "signals": ["unique constraint", "unique index", "transaction", "atomic*", "insert", "on conflict"],
+          "probe": "How do you make the key check and the payment write atomic?",
+          "drill": "Sketch the table and unique constraint for stored idempotency keys."
+        },
+        {
+          "id": "replay",
+          "label": "Stored response replay",
+          "signals": ["same response", "stored response", "cached response", "return the original", "replay", "previous result"],
+          "probe": "What does the client receive on the second call?",
+          "drill": "Describe what is stored with each key so a retry gets the same answer."
+        },
+        {
+          "id": "concurrency",
+          "label": "Concurrent duplicates",
+          "signals": ["concurren*", "in progress", "in-progress", "lock", "race", "at the same time", "409"],
+          "probe": "What if both requests arrive at the same moment?",
+          "drill": "Walk through two simultaneous requests with the same key step by step."
+        },
+        {
+          "id": "expiry",
+          "label": "Key expiry",
+          "signals": ["expir*", "ttl", "24 hours", "retention", "clean up", "cleanup"],
+          "probe": "How long do you keep keys, and why?",
+          "drill": "Choose a key retention period and justify it against client retry behaviour."
+        }
+      ]
+    },
+    {
+      "id": "tech-index",
+      "kind": "technical",
+      "difficulty": "easy",
+      "roles": ["backend", "data"],
+      "text": "When could adding a database index make your system slower overall?",
+      "hints": [
+        "Indexes are not free for every operation.",
+        "Think about writes, storage and how selective the indexed column is."
+      ],
+      "rubric": [
+        {
+          "id": "write_cost",
+          "label": "Write amplification",
+          "signals": ["write*", "insert*", "update*", "maintain*", "overhead"],
+          "probe": "What happens to inserts and updates when you add an index?",
+          "drill": "Explain the cost an index adds to each write."
+        },
+        {
+          "id": "selectivity",
+          "label": "Selectivity",
+          "signals": ["selectiv*", "cardinality", "most rows", "boolean", "sequential scan", "seq scan", "full scan"],
+          "probe": "When would the planner ignore the index anyway?",
+          "drill": "Give an example of a low-selectivity column and why an index on it helps little."
+        },
+        {
+          "id": "resources",
+          "label": "Storage and memory",
+          "signals": ["storage", "disk", "memory", "cache", "bloat", "vacuum"],
+          "probe": "What other resources does an index consume?",
+          "drill": "Look up the size of one table's indexes compared with the table."
+        },
+        {
+          "id": "measure",
+          "label": "Measuring",
+          "signals": ["explain", "analyze", "benchmark", "measure", "profil*", "query plan"],
+          "probe": "How would you decide whether an index is worth it?",
+          "drill": "Run EXPLAIN ANALYZE on a query with and without an index."
+        }
+      ]
+    },
+    {
+      "id": "tech-cache-consistency",
+      "kind": "technical",
+      "difficulty": "hard",
+      "roles": ["backend"],
+      "text": "How would you keep a cache and a database consistent when there are concurrent writes?",
+      "hints": [
+        "Consider the order of writing the database and touching the cache.",
+        "What race appears when a stale read repopulates the cache after a delete?",
+        "Versions, leases or change data capture can help."
+      ],
+      "rubric": [
+        {
+          "id": "strategy",
+          "label": "Update strategy",
+          "signals": ["cache-aside", "cache aside", "write-through", "write through", "write-behind", "invalidat*", "delete the key"],
+          "probe": "Which caching pattern are you assuming?",
+          "drill": "Compare cache-aside and write-through in two sentences each."
+        },
+        {
+          "id": "race",
+          "label": "Race condition",
+          "signals": ["race", "stale", "interleav*", "concurren*", "out of order"],
+          "probe": "Can you describe a specific interleaving that leaves stale data in the cache?",
+          "drill": "Draw the timeline for the 'stale read repopulates cache' race."
+        },
+        {
+          "id": "mitigation",
+          "label": "Mitigation",
+          "signals": ["version*", "lease*", "ttl", "cdc", "change data capture", "delayed delete", "double delete", "compare-and-set", "cas"],
+          "probe": "How would you prevent or bound that staleness?",
+          "drill": "Explain how versioned cache entries prevent overwriting newer data."
+        },
+        {
+          "id": "tolerance",
+          "label": "Staleness tolerance",
+          "signals": ["eventual*", "tolera*", "strong consistency", "acceptable", "seconds", "requirement*"],
+          "probe": "How stale is acceptable for this data?",
+          "drill": "For three kinds of data, decide how much staleness is acceptable."
+        }
+      ]
+    },
+    {
+      "id": "data-skew",
+      "kind": "technical",
+      "difficulty": "medium",
+      "roles": ["data"],
+      "text": "What is training/serving skew, and how would you detect it?",
+      "hints": [
+        "Compare how features are computed offline and online.",
+        "What would you log at serving time?"
+      ],
+      "rubric": [
+        {
+          "id": "definition",
+          "label": "Definition",
+          "signals": ["training", "serving", "different", "mismatch", "offline", "online"],
+          "probe": "In your own words, what makes training and serving differ?",
+          "drill": "Explain skew with one concrete feature example."
+        },
+        {
+          "id": "causes",
+          "label": "Causes",
+          "signals": ["feature pipeline", "different code", "preprocessing", "leakage", "time travel", "distribution shift", "drift"],
+          "probe": "What commonly causes it?",
+          "drill": "List three causes of skew and one fix for each."
+        },
+        {
+          "id": "detection",
+          "label": "Detection",
+          "signals": ["log*", "compare", "distribution*", "monitor*", "statistic*", "kl", "psi", "population stability"],
+          "probe": "What would you monitor to detect it?",
+          "drill": "Design a dashboard comparing offline and online feature distributions."
+        },
+        {
+          "id": "prevention",
+          "label": "Prevention",
+          "signals": ["feature store", "shared code", "same code", "same transformation", "point-in-time", "point in time"],
+          "probe": "How would you prevent it structurally?",
+          "drill": "Explain how a shared feature definition removes one source of skew."
+        }
+      ]
+    },
+    {
+      "id": "data-imbalance",
+      "kind": "technical",
+      "difficulty": "medium",
+      "roles": ["data"],
+      "text": "How would you evaluate a classifier on a heavily imbalanced dataset?",
+      "hints": [
+        "Why can accuracy be misleading here?",
+        "Think about metrics that focus on the minority class and on thresholds."
+      ],
+      "rubric": [
+        {
+          "id": "accuracy_trap",
+          "label": "Why accuracy misleads",
+          "signals": ["accuracy", "majority class", "always predict", "misleading"],
+          "probe": "Why is accuracy a poor choice here?",
+          "drill": "Compute accuracy for a model that always predicts the majority class at 99:1."
+        },
+        {
+          "id": "metrics",
+          "label": "Appropriate metrics",
+          "signals": ["precision", "recall", "f1", "pr curve", "pr-auc", "average precision", "roc", "auc"],
+          "probe": "Which metrics would you report instead?",
+          "drill": "Explain when PR-AUC is more informative than ROC-AUC."
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold and costs",
+          "signals": ["threshold", "cost", "false positive*", "false negative*", "business"],
+          "probe": "How would you choose the decision threshold?",
+          "drill": "Choose a threshold from a cost table of false positives and negatives."
+        },
+        {
+          "id": "validation",
+          "label": "Validation setup",
+          "signals": ["stratif*", "cross-validation", "cross validation", "holdout", "time-based", "time based", "split"],
+          "probe": "How would you split the data?",
+          "drill": "Set up a stratified split and explain why it matters here."
+        }
+      ]
+    },
+    {
+      "id": "sd-cache",
+      "kind": "system_design",
+      "difficulty": "medium",
+      "roles": ["backend"],
+      "text": "How would you design a cache for merchant configuration that is read on every checkout?",
+      "hints": [
+        "Start with read/write ratio and staleness tolerance.",
+        "Compare TTL-only with explicit invalidation.",
+        "What happens when the cache is down?"
+      ],
+      "rubric": [
+        {
+          "id": "requirements",
+          "label": "Requirements",
+          "signals": ["read-heavy", "read heavy", "reads", "writes", "staleness", "latency", "requirement*", "<number>"],
+          "probe": "What are the read/write ratio and latency targets?",
+          "drill": "Start every design with three numbers: traffic, latency target, data size."
+        },
+        {
+          "id": "placement",
+          "label": "Cache placement",
+          "signals": ["in-process", "in process", "local cache", "redis", "memcached", "distributed cache", "two-tier", "two tier"],
+          "probe": "Where would the cache live, and why?",
+          "drill": "Compare an in-process cache with a shared cache for this workload."
+        },
+        {
+          "id": "invalidation",
+          "label": "Invalidation",
+          "signals": ["invalidat*", "ttl", "pub/sub", "pubsub", "event*", "version*", "expire*"],
+          "probe": "How do updates reach the cache?",
+          "drill": "Explain TTL-only versus event-driven invalidation trade-offs."
+        },
+        {
+          "id": "failure",
+          "label": "Failure modes",
+          "signals": ["fallback", "fall back", "down", "outage", "stampede", "thundering herd", "circuit breaker", "degrade*"],
+          "probe": "What happens when the cache or the database is unavailable?",
+          "drill": "List failure modes for a cache and the behaviour you want in each."
+        },
+        {
+          "id": "metrics",
+          "label": "Metrics",
+          "signals": ["hit rate", "hit ratio", "metric*", "monitor*", "p99", "latency"],
+          "probe": "How would you know the cache is working?",
+          "drill": "Choose three metrics to monitor for any cache you design."
+        }
+      ]
+    },
+    {
+      "id": "sd-url-shortener",
+      "kind": "system_design",
+      "difficulty": "medium",
+      "roles": ["backend", "general"],
+      "text": "Design a URL shortener.",
+      "hints": [
+        "Estimate reads versus writes first.",
+        "How do you generate unique short codes?",
+        "Where does caching help most?"
+      ],
+      "rubric": [
+        {
+          "id": "requirements",
+          "label": "Requirements and scale",
+          "signals": ["requirement*", "read-heavy", "read heavy", "per second", "qps", "<number>", "scale"],
+          "probe": "What scale are we designing for?",
+          "drill": "Estimate QPS and storage for a service with 100 million links."
+        },
+        {
+          "id": "id_generation",
+          "label": "Code generation",
+          "signals": ["base62", "base 62", "hash*", "counter", "collision*", "snowflake", "random", "unique id"],
+          "probe": "How do you generate short codes without collisions?",
+          "drill": "Compare counter-based and hash-based code generation."
+        },
+        {
+          "id": "storage",
+          "label": "Storage",
+          "signals": ["database", "key-value", "key value", "table", "postgres", "dynamo*", "cassandra", "sql"],
+          "probe": "Where are mappings stored, and with what schema?",
+          "drill": "Write the schema for the mapping table and its primary key."
+        },
+        {
+          "id": "caching",
+          "label": "Caching hot links",
+          "signals": ["cache", "cdn", "redis", "hot"],
+          "probe": "Where would caching help the most?",
+          "drill": "Explain where to cache redirects and how long."
+        },
+        {
+          "id": "abuse",
+          "label": "Abuse and expiry",
+          "signals": ["abuse", "spam", "malicious", "rate limit*", "expir*", "phishing", "blocklist"],
+          "probe": "How would you deal with abuse and link expiry?",
+          "drill": "List two abuse cases and a mitigation for each."
+        }
+      ]
+    },
+    {
+      "id": "sd-rate-limiter",
+      "kind": "system_design",
+      "difficulty": "hard",
+      "roles": ["backend"],
+      "text": "Design a rate limiter for a public API that runs on many servers.",
+      "hints": [
+        "Pick an algorithm first: token bucket, leaky bucket, fixed or sliding window.",
+        "Where is the shared counter state, and how is it updated atomically?",
+        "What should happen if the limiter's store is unavailable?"
+      ],
+      "rubric": [
+        {
+          "id": "algorithm",
+          "label": "Algorithm choice",
+          "signals": ["token bucket", "leaky bucket", "sliding window", "fixed window", "sliding log"],
+          "probe": "Which limiting algorithm would you use and why?",
+          "drill": "Compare token bucket and sliding window on burst behaviour."
+        },
+        {
+          "id": "state",
+          "label": "Shared state",
+          "signals": ["redis", "shared", "central*", "counter*", "atomic*", "lua", "incr"],
+          "probe": "How do many servers share and update the counters?",
+          "drill": "Write the atomic check-and-increment for one window."
+        },
+        {
+          "id": "keys",
+          "label": "Limit keys and policy",
+          "signals": ["per user", "per-user", "api key", "per ip", "per-ip", "tenant", "tier*", "quota"],
+          "probe": "What do you rate-limit by?",
+          "drill": "Define limits for free and paid tiers and how keys are chosen."
+        },
+        {
+          "id": "response",
+          "label": "Client response",
+          "signals": ["429", "retry-after", "retry after", "header*", "x-ratelimit"],
+          "probe": "What does a client see when it is limited?",
+          "drill": "Write the HTTP response for a limited request, including headers."
+        },
+        {
+          "id": "failure",
+          "label": "Failure behaviour",
+          "signals": ["fail open", "fail-open", "fail closed", "fail-closed", "fallback", "local limit", "degrade*", "outage"],
+          "probe": "What happens if the shared store is down?",
+          "drill": "Decide between fail-open and fail-closed for two different APIs."
+        }
+      ]
+    },
+    {
+      "id": "sd-events-pipeline",
+      "kind": "system_design",
+      "difficulty": "hard",
+      "roles": ["data"],
+      "text": "Design a pipeline that ingests website click events and produces daily aggregates for dashboards.",
+      "hints": [
+        "Separate ingestion, storage, processing and serving.",
+        "How do you handle late or duplicate events?",
+        "How would you backfill a day if the job had a bug?"
+      ],
+      "rubric": [
+        {
+          "id": "ingestion",
+          "label": "Ingestion",
+          "signals": ["kafka", "kinesis", "pub/sub", "pubsub", "queue", "stream*", "collector"],
+          "probe": "How do events get from the website into your system?",
+          "drill": "Sketch the ingestion path and where events are buffered."
+        },
+        {
+          "id": "storage",
+          "label": "Raw storage",
+          "signals": ["object storage", "s3", "data lake", "parquet", "partition*", "warehouse", "raw"],
+          "probe": "Where do raw events land, and how are they partitioned?",
+          "drill": "Choose a partitioning scheme for raw events and justify it."
+        },
+        {
+          "id": "processing",
+          "label": "Batch processing",
+          "signals": ["spark", "batch", "airflow", "schedul*", "dbt", "sql", "aggregat*", "daily job"],
+          "probe": "How are daily aggregates computed?",
+          "drill": "Write the aggregate query for daily unique visitors."
+        },
+        {
+          "id": "correctness",
+          "label": "Late and duplicate events",
+          "signals": ["late", "duplicate*", "dedup*", "idempoten*", "event time", "watermark", "exactly once", "exactly-once"],
+          "probe": "How do you handle late or duplicate events?",
+          "drill": "Explain event time versus processing time with an example."
+        },
+        {
+          "id": "backfill",
+          "label": "Backfill and data quality",
+          "signals": ["backfill", "rerun", "re-run", "reprocess*", "data quality", "validation", "check*"],
+          "probe": "How would you recompute a day after fixing a bug?",
+          "drill": "Design an idempotent daily job that can be rerun safely."
+        }
+      ]
+    }
+  ]
+}

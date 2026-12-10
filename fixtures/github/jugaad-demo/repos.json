@@ -1,0 +1,12 @@
+{
+  "description": "Synthetic repositories served by mock GitHub mode (no network, no real data).",
+  "login": "demo-candidate",
+  "repos": [
+    {
+      "full_name": "demo-candidate/ratelimit-service",
+      "dir": "ratelimit-service",
+      "private": false,
+      "default_branch": "main"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+**/target
+**/gen
+packages/contracts/schema
+services
+.toolchain
+docs/adr
+*.md
+fixtures
+packages/contracts/fixtures

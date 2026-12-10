@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@jugaad/ui/tokens.css";
+
+@source "../";
+@source "../../../../packages/ui/src";
+
+html {
+  background: var(--j-bg);
+}

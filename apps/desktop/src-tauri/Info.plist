@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into the generated Info.plist by the Tauri CLI (macOS bundles only). -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Jugaad AI uses the microphone only while a session you started is capturing, to transcribe your practice answers or a permitted interview. Pausing or ending the session releases it.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Jugaad AI captures sound from an output you choose only during an authorized live session where every participant has agreed to capture.</string>
+</dict>
+</plist>

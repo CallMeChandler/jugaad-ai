@@ -1,0 +1,13 @@
+{
+  "id": "evt_test_0005",
+  "object": "event",
+  "type": "customer.created",
+  "livemode": false,
+  "created": 1796083199,
+  "data": {
+    "object": {
+      "object": "customer",
+      "id": "cus_test_replay"
+    }
+  }
+}

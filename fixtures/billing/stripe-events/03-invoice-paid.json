@@ -1,0 +1,18 @@
+{
+  "id": "evt_test_0003",
+  "object": "event",
+  "type": "invoice.paid",
+  "livemode": false,
+  "created": 1796083202,
+  "data": {
+    "object": {
+      "object": "invoice",
+      "customer": "cus_test_replay",
+      "parent": {
+        "subscription_details": {
+          "subscription": "sub_test_replay1"
+        }
+      }
+    }
+  }
+}

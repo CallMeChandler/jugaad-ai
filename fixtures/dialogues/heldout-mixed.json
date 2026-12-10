@@ -1,0 +1,25 @@
+{
+  "id": "heldout-mixed-v1",
+  "description": "HELD-OUT synthetic dialogue for question-detection evaluation. Written before detector tuning; do not tune thresholds against this file. Synthetic text, no real recording.",
+  "speaker_map": { "simulated": "interviewer" },
+  "lines": [
+    { "speaker": "interviewer", "text": "Good morning! Am I audible?", "is_question": false },
+    { "speaker": "interviewer", "text": "Alright, let's get started.", "is_question": false },
+    { "speaker": "interviewer", "text": "Why are you interested in this data engineering role?", "is_question": true, "kind": "personal" },
+    { "speaker": "interviewer", "text": "Interesting.", "is_question": false },
+    { "speaker": "interviewer", "text": "Describe a situation where you had to deliver under a tight deadline.", "is_question": true, "kind": "behavioral" },
+    { "speaker": "interviewer", "text": "How did you prioritize the work?", "is_question": true, "kind": "behavioral", "follow_up": true },
+    { "speaker": "interviewer", "text": "Okay cool.", "is_question": false },
+    { "speaker": "interviewer", "text": "Write a function that checks whether a string is a palindrome, ignoring punctuation.", "is_question": true, "kind": "coding" },
+    { "speaker": "interviewer", "text": "What if the input is very large and streamed?", "is_question": true, "kind": "coding", "follow_up": true },
+    { "speaker": "interviewer", "text": "I'm going to paste the problem in the chat.", "is_question": false },
+    { "speaker": "interviewer", "text": "What is a database index and when would it hurt performance?", "is_question": true, "kind": "technical" },
+    { "speaker": "interviewer", "text": "Let's say you need to design a rate limiter for a public API.", "is_question": true, "kind": "system_design" },
+    { "speaker": "interviewer", "text": "Where would you store the counters?", "is_question": true, "kind": "system_design", "follow_up": true },
+    { "speaker": "interviewer", "text": "Sounds good, we're a bit short on time.", "is_question": false },
+    { "speaker": "interviewer", "text": "Compare Kafka and RabbitMQ for an event pipeline.", "is_question": true, "kind": "technical" },
+    { "speaker": "interviewer", "text": "Thank you so much for your time today.", "is_question": false },
+    { "speaker": "interviewer", "text": "Can you see my screen now?", "is_question": false },
+    { "speaker": "interviewer", "text": "Tell me about the most complex system you have built.", "is_question": true, "kind": "behavioral" }
+  ]
+}

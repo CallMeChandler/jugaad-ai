@@ -1,0 +1,26 @@
+{
+  "id": "backend-screen-v1",
+  "description": "Synthetic scripted backend phone screen. Written for tests; no real recording. Each line carries a human label `is_question` used by the golden question-detection test.",
+  "speaker_map": { "simulated": "interviewer" },
+  "lines": [
+    { "speaker": "interviewer", "text": "Hi Meera, can you hear me okay?", "is_question": false },
+    { "speaker": "candidate", "text": "Yes, I can hear you clearly.", "is_question": false },
+    { "speaker": "interviewer", "text": "Great. Let me just share my screen for a second.", "is_question": false },
+    { "speaker": "interviewer", "text": "So, to start, tell me about yourself and what you have been working on recently.", "is_question": true, "kind": "personal" },
+    { "speaker": "candidate", "text": "Sure. I have been working on payment APIs and reconciliation at my current company.", "is_question": false },
+    { "speaker": "interviewer", "text": "Okay, thanks.", "is_question": false },
+    { "speaker": "interviewer", "text": "How would you design a cache for merchant configuration that is read on every checkout?", "is_question": true, "kind": "system_design" },
+    { "speaker": "candidate", "text": "I would start with the read and write ratio and how stale the data is allowed to be.", "is_question": false },
+    { "speaker": "interviewer", "text": "And what happens when a merchant updates their configuration?", "is_question": true, "kind": "system_design", "follow_up": true },
+    { "speaker": "interviewer", "text": "Mm-hmm, makes sense.", "is_question": false },
+    { "speaker": "interviewer", "text": "Tell me about a time you disagreed with a product manager.", "is_question": true, "kind": "behavioral" },
+    { "speaker": "candidate", "text": "There was a launch where I thought we needed rate limits first.", "is_question": false },
+    { "speaker": "interviewer", "text": "Now let's do a quick coding problem. Given an array of integers and a target, return the indices of the two numbers that add up to the target.", "is_question": true, "kind": "coding" },
+    { "speaker": "interviewer", "text": "What is the time complexity of your approach?", "is_question": true, "kind": "technical", "follow_up": true },
+    { "speaker": "interviewer", "text": "Explain the difference between optimistic and pessimistic locking in PostgreSQL", "is_question": true, "kind": "technical" },
+    { "speaker": "interviewer", "text": "Sorry, you cut out for a moment there.", "is_question": false },
+    { "speaker": "interviewer", "text": "Could you walk me through how you made the payout API idempotent?", "is_question": true, "kind": "behavioral" },
+    { "speaker": "interviewer", "text": "Okay, I think that's all from my side. Do you have any questions for me?", "is_question": false },
+    { "speaker": "candidate", "text": "Yes, what does the on-call rotation look like?", "is_question": false }
+  ]
+}

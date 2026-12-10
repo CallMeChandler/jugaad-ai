@@ -1,0 +1,2379 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "client": {
+    "$defs": {
+      "AnswerStyle": {
+        "enum": [
+          "quick",
+          "detailed",
+          "star",
+          "technical",
+          "code",
+          "system_design"
+        ],
+        "title": "AnswerStyle",
+        "type": "string"
+      },
+      "AudioSource": {
+        "enum": [
+          "mic",
+          "system",
+          "simulated"
+        ],
+        "title": "AudioSource",
+        "type": "string"
+      },
+      "ClientPing": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/Empty"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "ping",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientPing",
+        "type": "object"
+      },
+      "ClientQuestionAsk": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/QuestionAsk"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "question.ask",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientQuestionAsk",
+        "type": "object"
+      },
+      "ClientQuestionCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/QuestionCancel"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "question.cancel",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientQuestionCancel",
+        "type": "object"
+      },
+      "ClientSessionAck": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/SessionAck"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.ack",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientSessionAck",
+        "type": "object"
+      },
+      "ClientSessionAuth": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/SessionAuth"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.auth",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientSessionAuth",
+        "type": "object"
+      },
+      "ClientSessionPause": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/Empty"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.pause",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientSessionPause",
+        "type": "object"
+      },
+      "ClientSessionResume": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/Empty"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.resume",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientSessionResume",
+        "type": "object"
+      },
+      "ClientSessionStart": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/SessionStart"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.start",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientSessionStart",
+        "type": "object"
+      },
+      "ClientSessionStop": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/Empty"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.stop",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientSessionStop",
+        "type": "object"
+      },
+      "ClientTranscriptEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/TranscriptEdit"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "transcript.edit",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "payload"
+        ],
+        "title": "ClientTranscriptEdit",
+        "type": "object"
+      },
+      "Empty": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "Empty",
+        "type": "object"
+      },
+      "QuestionAsk": {
+        "additionalProperties": false,
+        "properties": {
+          "question_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Question Id"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Snapshot Id"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/AnswerStyle"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "QuestionAsk",
+        "type": "object"
+      },
+      "QuestionCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_id",
+          "revision"
+        ],
+        "title": "QuestionCancel",
+        "type": "object"
+      },
+      "SessionAck": {
+        "additionalProperties": false,
+        "properties": {
+          "last_server_seq": {
+            "minimum": 0,
+            "title": "Last Server Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "last_server_seq"
+        ],
+        "title": "SessionAck",
+        "type": "object"
+      },
+      "SessionAuth": {
+        "additionalProperties": false,
+        "description": "Must be the first message on a socket: one-use ticket from POST /connect.",
+        "properties": {
+          "last_server_seq": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Last Server Seq"
+          },
+          "role": {
+            "default": "control",
+            "enum": [
+              "control",
+              "audio"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "ticket": {
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket"
+        ],
+        "title": "SessionAuth",
+        "type": "object"
+      },
+      "SessionStart": {
+        "additionalProperties": false,
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/$defs/AudioSource"
+            },
+            "maxItems": 3,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "title": "SessionStart",
+        "type": "object"
+      },
+      "TranscriptEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revision": {
+            "minimum": 1,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "segment_id": {
+            "format": "uuid",
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "expected_revision",
+          "text"
+        ],
+        "title": "TranscriptEdit",
+        "type": "object"
+      }
+    },
+    "discriminator": {
+      "mapping": {
+        "ping": "#/$defs/ClientPing",
+        "question.ask": "#/$defs/ClientQuestionAsk",
+        "question.cancel": "#/$defs/ClientQuestionCancel",
+        "session.ack": "#/$defs/ClientSessionAck",
+        "session.auth": "#/$defs/ClientSessionAuth",
+        "session.pause": "#/$defs/ClientSessionPause",
+        "session.resume": "#/$defs/ClientSessionResume",
+        "session.start": "#/$defs/ClientSessionStart",
+        "session.stop": "#/$defs/ClientSessionStop",
+        "transcript.edit": "#/$defs/ClientTranscriptEdit"
+      },
+      "propertyName": "type"
+    },
+    "oneOf": [
+      {
+        "$ref": "#/$defs/ClientSessionAuth"
+      },
+      {
+        "$ref": "#/$defs/ClientSessionStart"
+      },
+      {
+        "$ref": "#/$defs/ClientSessionPause"
+      },
+      {
+        "$ref": "#/$defs/ClientSessionResume"
+      },
+      {
+        "$ref": "#/$defs/ClientSessionStop"
+      },
+      {
+        "$ref": "#/$defs/ClientQuestionAsk"
+      },
+      {
+        "$ref": "#/$defs/ClientQuestionCancel"
+      },
+      {
+        "$ref": "#/$defs/ClientTranscriptEdit"
+      },
+      {
+        "$ref": "#/$defs/ClientSessionAck"
+      },
+      {
+        "$ref": "#/$defs/ClientPing"
+      }
+    ]
+  },
+  "server": {
+    "$defs": {
+      "AnswerCancelled": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "user",
+              "superseded",
+              "session_stopped",
+              "session_paused"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_id",
+          "revision",
+          "reason"
+        ],
+        "title": "AnswerCancelled",
+        "type": "object"
+      },
+      "AnswerCompleted": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/EvidenceRef"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "first_token_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Token Ms"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          },
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Evidence",
+            "type": "array"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/$defs/AnswerSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "usage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Usage",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_id",
+          "revision",
+          "markdown",
+          "sections",
+          "evidence",
+          "missing_evidence",
+          "first_token_ms",
+          "latency_ms",
+          "usage"
+        ],
+        "title": "AnswerCompleted",
+        "type": "object"
+      },
+      "AnswerDelta": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "delta_seq": {
+            "minimum": 0,
+            "title": "Delta Seq",
+            "type": "integer"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_id",
+          "revision",
+          "delta_seq",
+          "text"
+        ],
+        "title": "AnswerDelta",
+        "type": "object"
+      },
+      "AnswerFailed": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_id",
+          "revision",
+          "code",
+          "message",
+          "retryable"
+        ],
+        "title": "AnswerFailed",
+        "type": "object"
+      },
+      "AnswerRerouted": {
+        "additionalProperties": false,
+        "description": "The answer is now coming from a different provider than announced (ADR 0025).\n\nSent only when the user allowed provider fallback; precedes the new\n`answer.started` for the same answer. No text from the first provider was shown.",
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "from_label": {
+            "title": "From Label",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "to_label": {
+            "title": "To Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_id",
+          "revision",
+          "from_label",
+          "to_label",
+          "reason_code"
+        ],
+        "title": "AnswerRerouted",
+        "type": "object"
+      },
+      "AnswerSection": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "summary",
+              "talking_points",
+              "star",
+              "approach",
+              "code",
+              "complexity",
+              "edge_cases",
+              "tests",
+              "design",
+              "tradeoffs",
+              "clarify",
+              "detail"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "markdown"
+        ],
+        "title": "AnswerSection",
+        "type": "object"
+      },
+      "AnswerStarted": {
+        "additionalProperties": false,
+        "properties": {
+          "answer_id": {
+            "format": "uuid",
+            "title": "Answer Id",
+            "type": "string"
+          },
+          "model_label": {
+            "title": "Model Label",
+            "type": "string"
+          },
+          "provider_mode": {
+            "$ref": "#/$defs/ProviderMode"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "style": {
+            "$ref": "#/$defs/AnswerStyle"
+          }
+        },
+        "required": [
+          "answer_id",
+          "question_id",
+          "revision",
+          "style",
+          "model_label",
+          "provider_mode"
+        ],
+        "title": "AnswerStarted",
+        "type": "object"
+      },
+      "AnswerStyle": {
+        "enum": [
+          "quick",
+          "detailed",
+          "star",
+          "technical",
+          "code",
+          "system_design"
+        ],
+        "title": "AnswerStyle",
+        "type": "string"
+      },
+      "AudioGap": {
+        "additionalProperties": false,
+        "properties": {
+          "end_ms": {
+            "minimum": 0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "overflow",
+              "sequence_gap",
+              "decode_error",
+              "provider_reconnect",
+              "client_discontinuity"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/AudioSource"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "start_ms",
+          "end_ms",
+          "reason"
+        ],
+        "title": "AudioGap",
+        "type": "object"
+      },
+      "AudioSource": {
+        "enum": [
+          "mic",
+          "system",
+          "simulated"
+        ],
+        "title": "AudioSource",
+        "type": "string"
+      },
+      "Empty": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "Empty",
+        "type": "object"
+      },
+      "ErrorEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
+        "title": "ErrorEvent",
+        "type": "object"
+      },
+      "EvidenceRef": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Document Id"
+          },
+          "evidence_id": {
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Location"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "pattern": "^https://github\\.com/",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "label"
+        ],
+        "title": "EvidenceRef",
+        "type": "object"
+      },
+      "ProviderHealth": {
+        "additionalProperties": false,
+        "properties": {
+          "llm": {
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable",
+              "disabled"
+            ],
+            "title": "Llm",
+            "type": "string"
+          },
+          "stt": {
+            "enum": [
+              "ok",
+              "degraded",
+              "unavailable",
+              "disabled"
+            ],
+            "title": "Stt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stt",
+          "llm"
+        ],
+        "title": "ProviderHealth",
+        "type": "object"
+      },
+      "ProviderMode": {
+        "enum": [
+          "mock",
+          "real"
+        ],
+        "title": "ProviderMode",
+        "type": "string"
+      },
+      "QuestionDetected": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "is_follow_up": {
+            "default": false,
+            "title": "Is Follow Up",
+            "type": "boolean"
+          },
+          "kind": {
+            "$ref": "#/$defs/QuestionKind"
+          },
+          "origin": {
+            "enum": [
+              "detected",
+              "manual"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "segment_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Segment Ids",
+            "type": "array"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Snapshot Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "revision",
+          "text",
+          "confidence",
+          "kind",
+          "origin",
+          "segment_ids"
+        ],
+        "title": "QuestionDetected",
+        "type": "object"
+      },
+      "QuestionKind": {
+        "enum": [
+          "behavioral",
+          "technical",
+          "coding",
+          "system_design",
+          "personal",
+          "other"
+        ],
+        "title": "QuestionKind",
+        "type": "string"
+      },
+      "ReplayGap": {
+        "additionalProperties": false,
+        "description": "The requested replay range is no longer buffered; a snapshot follows.",
+        "properties": {
+          "first_missing_seq": {
+            "title": "First Missing Seq",
+            "type": "integer"
+          },
+          "last_missing_seq": {
+            "title": "Last Missing Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "first_missing_seq",
+          "last_missing_seq"
+        ],
+        "title": "ReplayGap",
+        "type": "object"
+      },
+      "ServerAnswerCancelled": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AnswerCancelled"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "answer.cancelled",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAnswerCancelled",
+        "type": "object"
+      },
+      "ServerAnswerCompleted": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AnswerCompleted"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "answer.completed",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAnswerCompleted",
+        "type": "object"
+      },
+      "ServerAnswerDelta": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AnswerDelta"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "answer.delta",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAnswerDelta",
+        "type": "object"
+      },
+      "ServerAnswerFailed": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AnswerFailed"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "answer.failed",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAnswerFailed",
+        "type": "object"
+      },
+      "ServerAnswerRerouted": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AnswerRerouted"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "answer.rerouted",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAnswerRerouted",
+        "type": "object"
+      },
+      "ServerAnswerStarted": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AnswerStarted"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "answer.started",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAnswerStarted",
+        "type": "object"
+      },
+      "ServerAudioGap": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/AudioGap"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "audio.gap",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerAudioGap",
+        "type": "object"
+      },
+      "ServerError": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/ErrorEvent"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerError",
+        "type": "object"
+      },
+      "ServerPong": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/Empty"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "pong",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerPong",
+        "type": "object"
+      },
+      "ServerQuestionDetected": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/QuestionDetected"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "question.detected",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerQuestionDetected",
+        "type": "object"
+      },
+      "ServerReplayGap": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/ReplayGap"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "replay.gap",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerReplayGap",
+        "type": "object"
+      },
+      "ServerSessionSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/SessionSnapshot"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.snapshot",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerSessionSnapshot",
+        "type": "object"
+      },
+      "ServerSessionState": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/SessionState"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "session.state",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerSessionState",
+        "type": "object"
+      },
+      "ServerTranscriptFinal": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/TranscriptSegment"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "transcript.final",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerTranscriptFinal",
+        "type": "object"
+      },
+      "ServerTranscriptPartial": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/TranscriptSegment"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "transcript.partial",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerTranscriptPartial",
+        "type": "object"
+      },
+      "ServerUsageUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/$defs/UsageUpdated"
+          },
+          "seq": {
+            "minimum": 0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "server_ts": {
+            "minimum": 0,
+            "title": "Server Ts",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "type": {
+            "const": "usage.updated",
+            "title": "Type",
+            "type": "string"
+          },
+          "v": {
+            "const": 1,
+            "title": "V",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "v",
+          "type",
+          "event_id",
+          "session_id",
+          "seq",
+          "server_ts",
+          "payload"
+        ],
+        "title": "ServerUsageUpdated",
+        "type": "object"
+      },
+      "SessionMode": {
+        "enum": [
+          "practice",
+          "authorized_live",
+          "restricted"
+        ],
+        "title": "SessionMode",
+        "type": "string"
+      },
+      "SessionSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/$defs/AnswerCompleted"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/$defs/QuestionDetected"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/$defs/TranscriptSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "segments",
+          "questions",
+          "answers"
+        ],
+        "title": "SessionSnapshot",
+        "type": "object"
+      },
+      "SessionState": {
+        "additionalProperties": false,
+        "properties": {
+          "active_sources": {
+            "items": {
+              "$ref": "#/$defs/AudioSource"
+            },
+            "title": "Active Sources",
+            "type": "array"
+          },
+          "auto_suggest": {
+            "title": "Auto Suggest",
+            "type": "boolean"
+          },
+          "capture_active": {
+            "title": "Capture Active",
+            "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/$defs/SessionMode"
+          },
+          "persistence": {
+            "title": "Persistence",
+            "type": "boolean"
+          },
+          "provider_health": {
+            "$ref": "#/$defs/ProviderHealth"
+          },
+          "provider_mode": {
+            "$ref": "#/$defs/ProviderMode"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Reason"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/$defs/SessionStatus"
+          }
+        },
+        "required": [
+          "status",
+          "mode",
+          "active_sources",
+          "capture_active",
+          "provider_health",
+          "provider_mode",
+          "persistence",
+          "auto_suggest"
+        ],
+        "title": "SessionState",
+        "type": "object"
+      },
+      "SessionStatus": {
+        "enum": [
+          "created",
+          "ready",
+          "running",
+          "paused",
+          "reconnecting",
+          "ended",
+          "failed"
+        ],
+        "title": "SessionStatus",
+        "type": "string"
+      },
+      "TranscriptSegment": {
+        "additionalProperties": false,
+        "properties": {
+          "echo_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Echo Of"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "end_ms": {
+            "minimum": 0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "segment_id": {
+            "format": "uuid",
+            "title": "Segment Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/AudioSource"
+          },
+          "speaker_label": {
+            "enum": [
+              "interviewer",
+              "candidate",
+              "unknown"
+            ],
+            "title": "Speaker Label",
+            "type": "string"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "source",
+          "speaker_label",
+          "start_ms",
+          "end_ms",
+          "revision",
+          "text"
+        ],
+        "title": "TranscriptSegment",
+        "type": "object"
+      },
+      "UsageUpdated": {
+        "additionalProperties": false,
+        "properties": {
+          "llm_input_tokens": {
+            "title": "Llm Input Tokens",
+            "type": "integer"
+          },
+          "llm_output_tokens": {
+            "title": "Llm Output Tokens",
+            "type": "integer"
+          },
+          "remaining_seconds": {
+            "title": "Remaining Seconds",
+            "type": "integer"
+          },
+          "stt_seconds": {
+            "title": "Stt Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stt_seconds",
+          "llm_input_tokens",
+          "llm_output_tokens",
+          "remaining_seconds"
+        ],
+        "title": "UsageUpdated",
+        "type": "object"
+      }
+    },
+    "discriminator": {
+      "mapping": {
+        "answer.cancelled": "#/$defs/ServerAnswerCancelled",
+        "answer.completed": "#/$defs/ServerAnswerCompleted",
+        "answer.delta": "#/$defs/ServerAnswerDelta",
+        "answer.failed": "#/$defs/ServerAnswerFailed",
+        "answer.rerouted": "#/$defs/ServerAnswerRerouted",
+        "answer.started": "#/$defs/ServerAnswerStarted",
+        "audio.gap": "#/$defs/ServerAudioGap",
+        "error": "#/$defs/ServerError",
+        "pong": "#/$defs/ServerPong",
+        "question.detected": "#/$defs/ServerQuestionDetected",
+        "replay.gap": "#/$defs/ServerReplayGap",
+        "session.snapshot": "#/$defs/ServerSessionSnapshot",
+        "session.state": "#/$defs/ServerSessionState",
+        "transcript.final": "#/$defs/ServerTranscriptFinal",
+        "transcript.partial": "#/$defs/ServerTranscriptPartial",
+        "usage.updated": "#/$defs/ServerUsageUpdated"
+      },
+      "propertyName": "type"
+    },
+    "oneOf": [
+      {
+        "$ref": "#/$defs/ServerSessionState"
+      },
+      {
+        "$ref": "#/$defs/ServerSessionSnapshot"
+      },
+      {
+        "$ref": "#/$defs/ServerTranscriptPartial"
+      },
+      {
+        "$ref": "#/$defs/ServerTranscriptFinal"
+      },
+      {
+        "$ref": "#/$defs/ServerQuestionDetected"
+      },
+      {
+        "$ref": "#/$defs/ServerAnswerStarted"
+      },
+      {
+        "$ref": "#/$defs/ServerAnswerRerouted"
+      },
+      {
+        "$ref": "#/$defs/ServerAnswerDelta"
+      },
+      {
+        "$ref": "#/$defs/ServerAnswerCompleted"
+      },
+      {
+        "$ref": "#/$defs/ServerAnswerCancelled"
+      },
+      {
+        "$ref": "#/$defs/ServerAnswerFailed"
+      },
+      {
+        "$ref": "#/$defs/ServerAudioGap"
+      },
+      {
+        "$ref": "#/$defs/ServerUsageUpdated"
+      },
+      {
+        "$ref": "#/$defs/ServerReplayGap"
+      },
+      {
+        "$ref": "#/$defs/ServerError"
+      },
+      {
+        "$ref": "#/$defs/ServerPong"
+      }
+    ]
+  },
+  "title": "Jugaad realtime protocol v1"
+}

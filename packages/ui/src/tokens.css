@@ -1,0 +1,89 @@
+/*
+ * jugaad.ai design tokens — docs/UI_UX.md. Original identity; dark-first.
+ * Import AFTER `@import "tailwindcss";` so the @theme mapping registers utilities
+ * such as bg-bg, bg-surface, bg-raised, text-fg, text-muted, border-line, text-accent.
+ */
+@theme inline {
+  --color-bg: var(--j-bg);
+  --color-surface: var(--j-surface);
+  --color-raised: var(--j-raised);
+  --color-fg: var(--j-text);
+  --color-muted: var(--j-muted);
+  --color-line: var(--j-border);
+  --color-accent: var(--j-accent);
+  --color-accent-fg: var(--j-accent-fg);
+  --color-danger: var(--j-error);
+  --color-warn: var(--j-warn);
+  --color-info: var(--j-info);
+  --radius-panel: 12px;
+  --font-sans:
+    "Inter", "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --j-bg: #101215;
+  --j-surface: #191d22;
+  --j-raised: #23282f;
+  --j-text: #f4f6f2;
+  --j-muted: #a7b0b5;
+  --j-border: #30373d;
+  --j-accent: #b8f26d;
+  --j-accent-fg: #101215;
+  --j-error: #ff8585;
+  --j-warn: #f2c46d;
+  --j-info: #8cc8ff;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --j-bg: #f7f8f5;
+  --j-surface: #ffffff;
+  --j-raised: #eff1ed;
+  --j-text: #172019;
+  --j-muted: #55615a;
+  --j-border: #d9ded8;
+  --j-accent: #39720b;
+  --j-accent-fg: #ffffff;
+  --j-error: #ae2323;
+  --j-warn: #8a5a00;
+  --j-info: #1d5fa0;
+}
+
+html {
+  font-size: calc(16px * var(--j-font-scale, 1));
+}
+
+body {
+  background: var(--j-bg);
+  color: var(--j-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--j-accent);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: honour the OS setting and the in-app preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

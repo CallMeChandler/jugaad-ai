@@ -1,0 +1,187 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-and-contracts:
+    name: TypeScript (lint, typecheck, unit tests, build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --check .
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm --filter @jugaad/desktop build
+      - run: pnpm --filter @jugaad/web build
+      - name: No credentials in source or built client bundles
+        run: python3 scripts/secret_scan.py --bundles
+      - name: Dependency audit (npm)
+        run: pnpm audit --audit-level high
+
+  api:
+    name: Python API (ruff, mypy, pytest on memory + Postgres, migrations, contract drift)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        # Same image as infra/compose.yml. CI-only throwaway credentials.
+        image: pgvector/pgvector:0.8.7-pg18-trixie
+        env:
+          POSTGRES_DB: jugaad_test
+          POSTGRES_USER: jugaad
+          POSTGRES_PASSWORD: ci-only-not-secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jugaad -d jugaad_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      JUGAAD_TEST_DATABASE_URL: postgresql+asyncpg://jugaad:ci-only-not-secret@127.0.0.1:5432/jugaad_test
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app
+      - name: Tests (memory API + repository/Postgres contract tests)
+        run: uv run pytest -q
+      - name: Full API suite on Postgres storage
+        run: JUGAAD_TEST_STORAGE=postgres uv run pytest -q
+      - name: Billing webhook replay (offline, test-mode fixtures)
+        run: uv run python scripts/billing_replay.py --seeds 20
+      - name: Migrations match the schema
+        run: JUGAAD_DATABASE_URL="$JUGAAD_TEST_DATABASE_URL" uv run alembic check
+      - name: Contract drift (Pydantic → JSON Schema/OpenAPI)
+        run: uv run python scripts/export_contracts.py --check
+      - name: Dependency audit (PyPI)
+        run: uvx pip-audit --strict --progress-spinner off -r <(uv export --locked --no-hashes --no-emit-project)
+
+  runner:
+    name: Code runner service (lint, types, tests; sandbox tests skip without bwrap)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: services/runner
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run mypy jugaad_runner
+      - run: uv run pytest -q -rs
+
+  containers:
+    name: Container images build (no push)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: API image
+        run: docker build -f infra/docker/api.Dockerfile -t jugaad-api:ci .
+      - name: Web image
+        run: >-
+          docker build -f infra/docker/web.Dockerfile
+          --build-arg NEXT_PUBLIC_JUGAAD_API_URL=https://api.staging.invalid -t jugaad-web:ci .
+      - name: API image starts and answers health checks (mock mode)
+        run: |
+          docker run -d --name api -p 127.0.0.1:8000:8000 -e JUGAAD_ENVIRONMENT=test jugaad-api:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health/ready && exit 0; sleep 1; done
+          docker logs api; exit 1
+
+  native:
+    name: Rust/Tauri compile + unit tests (${{ matrix.os }})
+    # Compiles and runs DSP/codec/uplink unit tests only. Real capture hardware
+    # is NOT exercised in CI; see docs/STATUS.md for the per-OS hardware matrix.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v7
+      - name: Linux system libraries (Tauri prerequisites)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev libasound2-dev libpulse-dev libxdo-dev libssl-dev \
+            patchelf dbus
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - run: pnpm --filter @jugaad/desktop build
+        working-directory: .
+      - run: rustup toolchain install stable --profile minimal -c clippy -c rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+      # Compile-only on every OS: platform adapters (WASAPI loopback, Core Audio
+      # process tap) are type-checked here; they are never exercised on hardware in CI.
+      - name: Release build without bundling
+        run: pnpm tauri build --no-bundle --ci
+        working-directory: apps/desktop
+
+  supply-chain:
+    name: Licenses + SBOMs (JS, Python, Rust)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v10
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+        working-directory: services/api
+      - run: uv sync --locked
+        working-directory: services/runner
+      - run: rustup toolchain install stable --profile minimal
+      - name: License policy (fails on GPL/AGPL/unknown) and CycloneDX SBOMs
+        run: python3 scripts/license_audit.py --out sbom
+      - name: RustSec advisories (fails on vulnerabilities; "unmaintained" warnings are reported)
+        run: |
+          cargo install cargo-audit --version 0.23.0 --locked
+          cd apps/desktop/src-tauri && cargo audit
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom/
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high

@@ -1,0 +1,15 @@
+{
+  "id": "evt_test_0001",
+  "object": "event",
+  "type": "checkout.session.completed",
+  "livemode": false,
+  "created": 1796083200,
+  "data": {
+    "object": {
+      "object": "checkout.session",
+      "customer": "cus_test_replay",
+      "subscription": "sub_test_replay1",
+      "client_reference_id": "replaced-at-runtime"
+    }
+  }
+}

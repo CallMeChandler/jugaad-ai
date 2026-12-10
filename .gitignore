@@ -1,0 +1,45 @@
+# Secrets and local environment — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Project-local toolchains (see docs/STATUS.md)
+.toolchain/
+
+# Node / web
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+.vite/
+
+# Rust
+target/
+apps/desktop/src-tauri/gen/schemas/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Local data (fixture-mode storage, local DB, uploads)
+.data/
+*.sqlite3
+*.db
+
+# Editors / OS
+.DS_Store
+.idea/
+*.swp
+.claude/settings.local.json

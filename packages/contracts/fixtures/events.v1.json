@@ -1,0 +1,649 @@
+{
+  "description": "Shared realtime v1 envelope examples. Python and TypeScript validators must agree on every case.",
+  "client_valid": [
+    {
+      "v": 1,
+      "type": "session.auth",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "ticket": "ttttttttttttttttttttttttttttttttttttttttttt",
+        "last_server_seq": 12
+      }
+    },
+    {
+      "v": 1,
+      "type": "session.auth",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "ticket": "ttttttttttttttttttttttttttttttttttttttttttt"
+      }
+    },
+    {
+      "v": 1,
+      "type": "session.auth",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "ticket": "ttttttttttttttttttttttttttttttttttttttttttt",
+        "role": "audio"
+      }
+    },
+    {
+      "v": 1,
+      "type": "session.start",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "sources": [
+          "mic",
+          "system"
+        ]
+      }
+    },
+    {
+      "v": 1,
+      "type": "session.pause",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "v": 1,
+      "type": "session.resume",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "v": 1,
+      "type": "session.stop",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "v": 1,
+      "type": "ping",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "v": 1,
+      "type": "question.ask",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "text": "Explain locking",
+        "style": "technical"
+      }
+    },
+    {
+      "v": 1,
+      "type": "question.ask",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "text": "Again",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7"
+      }
+    },
+    {
+      "v": 1,
+      "type": "question.cancel",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 2
+      }
+    },
+    {
+      "v": 1,
+      "type": "transcript.edit",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "segment_id": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+        "expected_revision": 1,
+        "text": "fixed"
+      }
+    },
+    {
+      "v": 1,
+      "type": "session.ack",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "last_server_seq": 40
+      }
+    }
+  ],
+  "client_invalid": [
+    {
+      "name": "wrong_version",
+      "v": 2,
+      "type": "ping",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "name": "unknown_type",
+      "v": 1,
+      "type": "session.hide",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "name": "extra_payload_field",
+      "v": 1,
+      "type": "ping",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "x": 1
+      }
+    },
+    {
+      "name": "empty_question",
+      "v": 1,
+      "type": "question.ask",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "text": ""
+      }
+    },
+    {
+      "name": "bad_source",
+      "v": 1,
+      "type": "session.start",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "sources": [
+          "screen"
+        ]
+      }
+    },
+    {
+      "name": "negative_seq",
+      "v": 1,
+      "type": "ping",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": -1,
+      "payload": {}
+    },
+    {
+      "name": "revision_zero",
+      "v": 1,
+      "type": "question.cancel",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 0
+      }
+    },
+    {
+      "name": "bad_uuid",
+      "v": 1,
+      "type": "ping",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "nope",
+      "seq": 3,
+      "payload": {}
+    },
+    {
+      "name": "short_ticket",
+      "v": 1,
+      "type": "session.auth",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "ticket": "abc"
+      }
+    },
+    {
+      "name": "unknown_auth_role",
+      "v": 1,
+      "type": "session.auth",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 3,
+      "payload": {
+        "ticket": "ttttttttttttttttttttttttttttttttttttttttttt",
+        "role": "admin"
+      }
+    }
+  ],
+  "server_valid": [
+    {
+      "v": 1,
+      "type": "session.state",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "status": "running",
+        "mode": "authorized_live",
+        "active_sources": [
+          "mic",
+          "system"
+        ],
+        "capture_active": true,
+        "provider_health": {
+          "stt": "ok",
+          "llm": "degraded"
+        },
+        "provider_mode": "mock",
+        "persistence": false,
+        "auto_suggest": true,
+        "reason": null,
+        "started_at": "2026-12-08T10:15:00.123456Z"
+      }
+    },
+    {
+      "v": 1,
+      "type": "transcript.partial",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "segment_id": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+        "source": "system",
+        "speaker_label": "unknown",
+        "start_ms": 0,
+        "end_ms": 1200,
+        "revision": 1,
+        "text": "How would you design a cache?",
+        "edited": false
+      }
+    },
+    {
+      "v": 1,
+      "type": "transcript.final",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "segment_id": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+        "source": "system",
+        "speaker_label": "unknown",
+        "start_ms": 0,
+        "end_ms": 1200,
+        "revision": 2,
+        "text": "How would you design a cache?",
+        "edited": true
+      }
+    },
+    {
+      "v": 1,
+      "type": "question.detected",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "text": "How would you design a cache?",
+        "confidence": 0.9,
+        "kind": "system_design",
+        "origin": "detected",
+        "segment_ids": [
+          "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a"
+        ],
+        "is_follow_up": false
+      }
+    },
+    {
+      "v": 1,
+      "type": "question.detected",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "text": "Solve the problem in this screenshot",
+        "confidence": 0.9,
+        "kind": "coding",
+        "origin": "manual",
+        "segment_ids": [],
+        "is_follow_up": false,
+        "snapshot_id": "2f1e0d9c-8b7a-4695-a483-72615f4e3d2c"
+      }
+    },
+    {
+      "v": 1,
+      "type": "answer.started",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "answer_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "style": "system_design",
+        "model_label": "mock-fixture-llm",
+        "provider_mode": "mock"
+      }
+    },
+    {
+      "v": 1,
+      "type": "answer.delta",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "answer_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "delta_seq": 0,
+        "text": "Start "
+      }
+    },
+    {
+      "v": 1,
+      "type": "answer.completed",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "answer_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "markdown": "Start",
+        "sections": [
+          {
+            "kind": "summary",
+            "title": "Answer",
+            "markdown": "Start"
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "E1",
+            "label": "Resume — X",
+            "document_id": null,
+            "location": "section 2"
+          }
+        ],
+        "missing_evidence": [],
+        "first_token_ms": 120,
+        "latency_ms": 900,
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 5,
+          "estimated": 1
+        }
+      }
+    },
+    {
+      "v": 1,
+      "type": "answer.cancelled",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "answer_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "reason": "superseded"
+      }
+    },
+    {
+      "v": 1,
+      "type": "answer.failed",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "answer_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "code": "provider_timeout",
+        "message": "slow",
+        "retryable": true
+      }
+    },
+    {
+      "v": 1,
+      "type": "audio.gap",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "source": "mic",
+        "start_ms": 100,
+        "end_ms": 300,
+        "reason": "overflow"
+      }
+    },
+    {
+      "v": 1,
+      "type": "usage.updated",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "stt_seconds": 1.5,
+        "llm_input_tokens": 10,
+        "llm_output_tokens": 4,
+        "remaining_seconds": 1700
+      }
+    },
+    {
+      "v": 1,
+      "type": "replay.gap",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "first_missing_seq": 2,
+        "last_missing_seq": 5
+      }
+    },
+    {
+      "v": 1,
+      "type": "session.snapshot",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "segments": [
+          {
+            "segment_id": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+            "source": "system",
+            "speaker_label": "unknown",
+            "start_ms": 0,
+            "end_ms": 1200,
+            "revision": 1,
+            "text": "How would you design a cache?",
+            "edited": false
+          }
+        ],
+        "questions": [],
+        "answers": []
+      }
+    },
+    {
+      "v": 1,
+      "type": "error",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "code": "x",
+        "message": "y",
+        "retryable": false
+      }
+    },
+    {
+      "v": 1,
+      "type": "pong",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {}
+    }
+  ],
+  "server_invalid": [
+    {
+      "name": "missing_server_ts",
+      "v": 1,
+      "type": "pong",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "payload": {}
+    },
+    {
+      "name": "bad_status",
+      "v": 1,
+      "type": "session.state",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "status": "hidden",
+        "mode": "practice",
+        "active_sources": [],
+        "capture_active": false,
+        "provider_health": {
+          "stt": "ok",
+          "llm": "ok"
+        },
+        "provider_mode": "mock",
+        "persistence": false,
+        "auto_suggest": false
+      }
+    },
+    {
+      "name": "confidence_over_1",
+      "v": 1,
+      "type": "question.detected",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "text": "q",
+        "confidence": 1.5,
+        "kind": "other",
+        "origin": "manual",
+        "segment_ids": []
+      }
+    },
+    {
+      "name": "bad_speaker",
+      "v": 1,
+      "type": "transcript.final",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "segment_id": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+        "source": "system",
+        "speaker_label": "ceo",
+        "start_ms": 0,
+        "end_ms": 1200,
+        "revision": 1,
+        "text": "How would you design a cache?",
+        "edited": false
+      }
+    },
+    {
+      "name": "bad_section_kind",
+      "v": 1,
+      "type": "answer.completed",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "answer_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "markdown": "",
+        "sections": [
+          {
+            "kind": "script",
+            "title": "x",
+            "markdown": ""
+          }
+        ],
+        "evidence": [],
+        "missing_evidence": [],
+        "first_token_ms": null,
+        "latency_ms": 1,
+        "usage": {}
+      }
+    },
+    {
+      "name": "question_detected_bad_snapshot_id",
+      "v": 1,
+      "type": "question.detected",
+      "event_id": "0d8a4c7e-1b2f-4a3c-9d8e-7f6a5b4c3d2e",
+      "session_id": "5b0f1c2e-9a7d-4e3b-8c1f-2d3e4f5a6b7c",
+      "seq": 9,
+      "server_ts": 1796717700000,
+      "payload": {
+        "question_id": "7c6b5a49-3827-4615-a4b3-c2d1e0f9a8b7",
+        "revision": 1,
+        "text": "Solve the problem in this screenshot",
+        "confidence": 0.9,
+        "kind": "coding",
+        "origin": "manual",
+        "segment_ids": [],
+        "is_follow_up": false,
+        "snapshot_id": "screen-1"
+      }
+    }
+  ]
+}

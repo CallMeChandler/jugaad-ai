@@ -1,0 +1,69 @@
+# Staging stack (API + web + Postgres). Untested locally (no Docker on the dev host);
+# the images are built in CI. Usage, from the repository root:
+#   cp .env.example infra/deploy/.env.staging   # fill in values (gitignored)
+#   docker compose -f infra/deploy/compose.staging.yml --env-file infra/deploy/.env.staging up -d
+# Put a TLS-terminating reverse proxy in front (see docs/DEPLOY.md). The code runner
+# is deliberately absent: execution stays disabled outside local/test (ADR 0024).
+name: jugaad-staging
+
+x-api-env: &api-env
+  env_file: .env.staging
+  environment:
+    JUGAAD_ENVIRONMENT: staging
+    JUGAAD_STORAGE: postgres
+    JUGAAD_DATABASE_URL: postgresql+asyncpg://jugaad:${JUGAAD_PG_PASSWORD:?set JUGAAD_PG_PASSWORD}@postgres:5432/jugaad
+    JUGAAD_OBJECT_STORE_DIR: /data/objects
+    JUGAAD_CODE_RUNNER: disabled
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_DB: jugaad
+      POSTGRES_USER: jugaad
+      POSTGRES_PASSWORD: ${JUGAAD_PG_PASSWORD:?set JUGAAD_PG_PASSWORD}
+    volumes: [pg:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jugaad -d jugaad"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    image: jugaad-api:${JUGAAD_IMAGE_TAG:-local}
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    <<: *api-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    image: jugaad-api:${JUGAAD_IMAGE_TAG:-local}
+    <<: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes: [objects:/data/objects]
+    ports: ["127.0.0.1:8000:8000"] # behind the reverse proxy only
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  web:
+    image: jugaad-web:${JUGAAD_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_JUGAAD_API_URL: ${NEXT_PUBLIC_JUGAAD_API_URL:?set the public API URL}
+    ports: ["127.0.0.1:3000:3000"]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+volumes:
+  pg:
+  objects:

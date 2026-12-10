@@ -1,0 +1,55 @@
+{
+  "description": "Shared binary audio frame v1 test vectors (Rust, Python, TypeScript).",
+  "header_size": 24,
+  "valid": [
+    {
+      "name": "mic_short",
+      "source": "mic",
+      "sequence": 0,
+      "timestamp_us": 0,
+      "flags": 0,
+      "payload_hex": "0100ffff",
+      "frame_hex": "4a41010001000000000000000000000000000000040000000100ffff"
+    },
+    {
+      "name": "system_discontinuity",
+      "source": "system",
+      "sequence": 4294967295,
+      "timestamp_us": 123456789,
+      "flags": 1,
+      "payload_hex": "0080",
+      "frame_hex": "4a41010101010000ffffffff15cd5b0700000000020000000080"
+    },
+    {
+      "name": "mic_empty",
+      "source": "mic",
+      "sequence": 7,
+      "timestamp_us": 100000,
+      "flags": 0,
+      "payload_hex": "",
+      "frame_hex": "4a4101000100000007000000a08601000000000000000000"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "bad_magic",
+      "frame_hex": "4a42010001000000000000000000000000000000040000000100ffff"
+    },
+    {
+      "name": "truncated",
+      "frame_hex": "4a4101000100000000000000000000"
+    },
+    {
+      "name": "odd_length",
+      "frame_hex": "4a4101000100000000000000000000000000000003000000010203"
+    },
+    {
+      "name": "unknown_source",
+      "frame_hex": "4a41010701000000000000000000000000000000040000000100ffff"
+    },
+    {
+      "name": "length_mismatch",
+      "frame_hex": "4a41010001000000000000000000000000000000040000000100ffff0000"
+    }
+  ]
+}
