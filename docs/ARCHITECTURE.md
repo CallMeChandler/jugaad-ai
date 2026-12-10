@@ -71,6 +71,10 @@ Rust owns capture lifecycle; UI receives status and compact events rather than m
 
 Do not request elevated access or override OS privacy/monitoring restrictions. For unsupported paths expose manual text and selected file/image import. Permission denial must not be treated as a bug to bypass. No capture until consent and explicit start; pause/stop releases sources. Keep app visible to ordinary OS process/window lists and sharing behavior. Do not implement hidden windows or capture-exclusion mechanisms for proctoring avoidance.
 
+## Presenter view
+
+The desktop session can open a read-only answer window for practice and authorized live sessions. The main webview is the sole realtime session client. It sends a bounded snapshot of the active question and answer to a Rust-owned companion window over label-scoped IPC. The companion uses the normal desktop window manager and the meeting app owns the selected capture source. See [ADR 0031](adr/0031-presenter-view.md).
+
 ## Real-time orchestration
 
 1. Authenticate short-lived session connection; validate mode and capture consent. Session state: CREATED → READY → RUNNING ↔ PAUSED/RECONNECTING → ENDED or FAILED.

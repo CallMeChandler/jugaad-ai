@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-presenter-subscribe"
+description = "Enables the presenter_subscribe command without any pre-configured scope."
+commands.allow = ["presenter_subscribe"]
+
+[[permission]]
+identifier = "deny-presenter-subscribe"
+description = "Denies the presenter_subscribe command without any pre-configured scope."
+commands.deny = ["presenter_subscribe"]

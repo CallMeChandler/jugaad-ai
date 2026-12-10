@@ -1,0 +1,148 @@
+import type { UnlistenFn } from "@tauri-apps/api/event";
+import { useEffect, useState } from "react";
+
+import { Markdown } from "../../components/Markdown";
+import { Button } from "../../components/ui/button";
+import { Badge, Banner, Card, EmptyState, Spinner } from "../../components/ui/misc";
+import {
+  onPresenterUpdate,
+  presenterSnapshot,
+  type PresenterFrame,
+  type PresenterSnapshot,
+} from "../../lib/presenter";
+
+type Feed = { state: "loading" | "error" } | { state: "ready"; frame: PresenterFrame | null };
+
+const ANSWER_STATUS = {
+  streaming: { label: "Generating", tone: "info" },
+  completed: { label: "Complete", tone: "accent" },
+  cancelled: { label: "Stopped", tone: "warn" },
+  failed: { label: "Failed", tone: "danger" },
+} as const;
+
+function PresenterAnswer({ answer }: { answer: NonNullable<PresenterFrame["answer"]> }) {
+  const status = ANSWER_STATUS[answer.status];
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={status.tone} role="status">
+          {status.label}
+        </Badge>
+        {answer.is_mock ? <Badge tone="warn">Simulated</Badge> : null}
+        {answer.model_label ? (
+          <span className="text-sm text-muted">{answer.model_label}</span>
+        ) : null}
+      </div>
+      {answer.markdown ? (
+        <Markdown text={answer.markdown} />
+      ) : answer.status === "streaming" ? (
+        <p className="text-sm text-muted">Waiting for answer text…</p>
+      ) : null}
+    </>
+  );
+}
+
+export function PresenterWindow() {
+  const [feed, setFeed] = useState<Feed>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: UnlistenFn | undefined;
+    let revision = -1;
+    let refreshErrors = 0;
+
+    function receive(snapshot: PresenterSnapshot) {
+      if (disposed || snapshot.revision <= revision) return;
+      revision = snapshot.revision;
+      setFeed({ state: "ready", frame: snapshot.frame });
+    }
+
+    function failRefresh() {
+      if (disposed) return;
+      refreshErrors += 1;
+      setFeed({ state: "error" });
+    }
+
+    async function connect() {
+      try {
+        // Subscribe first so an update sent while reading the snapshot is still received.
+        const remove = await onPresenterUpdate(receive, failRefresh);
+        if (disposed) {
+          remove();
+          return;
+        }
+        unlisten = remove;
+        const errorsBeforeRead = refreshErrors;
+        const initial = await presenterSnapshot();
+        // A read started before a refresh failure cannot restore the cleared view.
+        if (refreshErrors !== errorsBeforeRead) return;
+        if (initial) receive(initial);
+        else if (!disposed && revision === -1) setFeed({ state: "ready", frame: null });
+      } catch {
+        if (!disposed && revision === -1) setFeed({ state: "error" });
+      }
+    }
+
+    void connect();
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [attempt]);
+
+  const frame = feed.state === "ready" ? feed.frame : null;
+  return (
+    <main className="min-h-screen bg-bg px-4 py-5 text-fg sm:px-6">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <header className="space-y-1">
+          <h1 className="text-xl font-semibold">Presenter</h1>
+          <p className="text-sm text-muted">
+            Use a separate display for Presenter and select what to share in your meeting app.
+            Screen sharing this display can include Presenter.
+          </p>
+        </header>
+        {feed.state === "loading" ? (
+          <Spinner label="Connecting to the session" />
+        ) : feed.state === "error" ? (
+          <Banner
+            title="Could not read the session"
+            action={
+              <Button
+                size="sm"
+                onClick={() => {
+                  setFeed({ state: "loading" });
+                  setAttempt((current) => current + 1);
+                }}
+              >
+                Retry
+              </Button>
+            }
+          >
+            Retry or reopen Presenter from the session window.
+          </Banner>
+        ) : frame?.question ? (
+          <>
+            <Card className="space-y-1 p-4 [overflow-wrap:anywhere] sm:p-5">
+              <h2 className="text-sm font-medium text-muted">Selected question</h2>
+              <p className="whitespace-pre-wrap font-medium">{frame.question}</p>
+            </Card>
+            <Card className="space-y-3 p-4 [overflow-wrap:anywhere] sm:p-5">
+              <h2 className="font-semibold">Answer</h2>
+              {frame.answer ? (
+                <PresenterAnswer answer={frame.answer} />
+              ) : (
+                <p className="text-sm text-muted">Waiting for an answer.</p>
+              )}
+            </Card>
+          </>
+        ) : (
+          <EmptyState
+            title="Waiting for a question"
+            body="Select a question in the session window. Its answer appears here when available."
+          />
+        )}
+      </div>
+    </main>
+  );
+}

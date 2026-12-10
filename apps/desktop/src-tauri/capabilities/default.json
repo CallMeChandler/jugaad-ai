@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: event listening for capture status, the Jugaad audio commands (mic and user-chosen output monitors) the user-initiated screenshot command, and saving/reading the user's own AI keys in the OS credential store (fixed providers only). No filesystem, shell, HTTP or window-manipulation permissions.",
+  "description": "Main window: event listeners, user-started capture commands, access to the user's saved AI keys, and control of the presenter window.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -20,6 +20,9 @@
     "allow-byok-key-status",
     "allow-byok-key-save",
     "allow-byok-key-read",
-    "allow-byok-key-delete"
+    "allow-byok-key-delete",
+    "allow-presenter-open",
+    "allow-presenter-update",
+    "allow-presenter-close"
   ]
 }

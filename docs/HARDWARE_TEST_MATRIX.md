@@ -77,3 +77,12 @@ Run them as a person at the machine, never through remote automation that could 
 1. Update this table and record the evidence in STATUS.
 2. Change the status for that OS in `apps/desktop/src-tauri/src/platform.rs` from `Untested` to `Available`, and add a test.
 3. Never flip a status without the evidence.
+
+## Presenter view and selected displays
+
+1. Start a desktop practice coaching session with the mock provider and a synthetic question. Open **Presenter view**. Verify that the selected question and answer appear and that selecting another question updates the companion.
+2. In a private test call, select **Share virtual screen** from the KDE picker. Move a window with synthetic presentation content to that screen. Verify the participant view shows the presentation and that the Jugaad windows remain on the physical screen.
+3. Select the physical display in a second test share. Verify that the companion behaves like a regular visible window on the selected display.
+4. Close and reopen the companion. End the session with it open and confirm the companion closes. Repeat by closing the main window.
+
+On Windows and macOS, test the companion and a meeting app’s normal monitor or window selection. The virtual screen procedure is specific to KDE Plasma Wayland. Record the OS, compositor, capture app and selected source in [STATUS.md](STATUS.md).

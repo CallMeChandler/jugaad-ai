@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-presenter-close"
+description = "Enables the presenter_close command without any pre-configured scope."
+commands.allow = ["presenter_close"]
+
+[[permission]]
+identifier = "deny-presenter-close"
+description = "Denies the presenter_close command without any pre-configured scope."
+commands.deny = ["presenter_close"]

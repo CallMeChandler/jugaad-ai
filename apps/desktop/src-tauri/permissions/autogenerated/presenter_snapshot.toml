@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-presenter-snapshot"
+description = "Enables the presenter_snapshot command without any pre-configured scope."
+commands.allow = ["presenter_snapshot"]
+
+[[permission]]
+identifier = "deny-presenter-snapshot"
+description = "Denies the presenter_snapshot command without any pre-configured scope."
+commands.deny = ["presenter_snapshot"]

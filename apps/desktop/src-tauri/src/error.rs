@@ -20,6 +20,8 @@ pub enum NativeError {
     Busy,
     #[error("no capture is running")]
     NotRunning,
+    #[error("The presenter window is in use or closing")]
+    PresenterBusy,
     #[error("uplink error: {0}")]
     Uplink(String),
     #[error("OS credential store unavailable: {0}")]
@@ -39,6 +41,7 @@ impl NativeError {
             Self::Screenshot(_) => "screenshot_failed",
             Self::Busy => "busy",
             Self::NotRunning => "not_running",
+            Self::PresenterBusy => "presenter_busy",
             Self::Uplink(_) => "uplink_error",
             Self::Keyring(_) => "keyring_unavailable",
             Self::Internal(_) => "internal",

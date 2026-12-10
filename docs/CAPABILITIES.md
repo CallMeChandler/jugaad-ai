@@ -16,6 +16,7 @@ Last updated 2026-12-09. Evidence lives in `docs/STATUS.md` and `docs/HARDWARE_T
 | Windows and macOS capture | **Built, unverified** | Never compiled or run on those OSes. |
 | Screenshots you choose and preview | Linux **Partial** | Tested via a fake portal on a private bus. File/paste works everywhere. |
 | Live sessions with consent and organiser permission | **Verified (gating)** | E2E checks both attestations. Restricted assessments are preparation-only. |
+| Presenter view for practice and authorized live coaching | **Verified on Linux (mock session)** | Wayland and XWayland companion smoke tests and automated checks. KDE virtual screen sharing uses the meeting app’s picker. Real meeting-app capture and the Windows and macOS companion are unverified. |
 | Session history, saving opt-in, retention, export, delete | **Verified** | API tests on memory and Postgres; web and desktop UI. |
 | Whole-account export and deletion | **Verified** | `test_account.py`, the repository test on Postgres, web E2E. |
 | Code runs in a sandbox (Python, JS, C++, Java) | **Verified on this Linux host, local/test only** | 16-check isolation self-test; 21 runner tests. **Not offered in hosted environments** until independently reviewed. Linux x86_64 only. |

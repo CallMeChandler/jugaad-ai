@@ -14,6 +14,11 @@ const COMMANDS: &[&str] = &[
     "byok_key_save",
     "byok_key_read",
     "byok_key_delete",
+    "presenter_open",
+    "presenter_update",
+    "presenter_close",
+    "presenter_snapshot",
+    "presenter_subscribe",
 ];
 
 fn main() {

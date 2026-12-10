@@ -319,6 +319,14 @@ Authorized-live mock interview over Google Meet: real Deepgram `nova-3` + aicred
 
 Not changed: screen-share visibility. Requests to exclude the window from capture were declined (CLAUDE.md non-negotiable; see the capability matrix "What Jugaad is not"). Known: aicredits does not report token usage for Claude models through the Responses endpoint, so those answers are budgeted on estimates.
 
+## Presenter view (2026-12-09)
+
+- A separate read-only Tauri window mirrors the selected question and answer in practice coaching and consented authorized-live sessions. The main session retains the controls and realtime connection. The companion has two read-only IPC permissions and holds only the latest bounded frame in memory.
+- On KDE Plasma Wayland, use **Share virtual screen** in the meeting app’s picker and keep the Jugaad windows on another display. The meeting app owns the share. See [ADR 0031](adr/0031-presenter-view.md).
+- Verified on Linux with desktop lint, production frontend build, 79 Vitest tests, 10 browser Playwright checks against an isolated mock API, and 40 Rust tests. The opt-in system audio test was skipped.
+- Native smoke tests ran in an isolated KDE 6.8.3 compositor with WebKitGTK on Wayland and XWayland. In each run a practice answer streamed into Presenter, was restored after closing and reopening the window, and the session ended. The companion’s attempt to call the main window’s platform command was denied. The XWayland window list also confirmed the companion closed at session end.
+- A real meeting-app share and the Windows and macOS native companion are unverified.
+
 ## Next task
 
 Not code on this host: the remaining release blockers need people and resources (`docs/RELEASE_READINESS.md`):

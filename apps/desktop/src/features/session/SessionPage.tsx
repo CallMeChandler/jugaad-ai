@@ -17,6 +17,8 @@ import { CoachingPanel } from "./CoachingPanel";
 import { RunCodeProvider } from "./RunCode";
 import { Composer } from "./Composer";
 import { modeLabel, sourceLabel, statusTone } from "./labels";
+import { PresenterControl } from "./PresenterControl";
+import { canPresentSession } from "./presenterSync";
 import { TranscriptPanel } from "./TranscriptPanel";
 import { usePrefs } from "../../store/prefs";
 import { useNativeCapture, type NativeCapture } from "./useNativeCapture";
@@ -282,6 +284,12 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
     );
   }
   const s = session.data;
+  const showPresenter =
+    conn !== "refused" &&
+    conn !== "closed" &&
+    !end.isPending &&
+    !end.isSuccess &&
+    canPresentSession(s, status, state?.mode);
 
   return (
     <div className="flex h-full flex-col">
@@ -299,6 +307,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           </Badge>
         ) : null}
         {status !== "ended" ? <ByokControl sessionId={sessionId} /> : null}
+        {showPresenter ? <PresenterControl sessionId={sessionId} /> : null}
         <CaptureIndicator
           active={state?.capture_active ?? false}
           sources={state?.active_sources ?? []}

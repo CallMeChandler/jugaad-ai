@@ -14,6 +14,7 @@ pub mod engine;
 pub mod error;
 pub mod frame;
 pub mod platform;
+mod presenter;
 pub mod screenshot;
 pub mod secrets;
 pub mod uplink;
@@ -286,6 +287,14 @@ pub fn run() {
     }
 
     let app = tauri::Builder::default()
+        .manage(presenter::PresenterState::default())
+        .on_page_load(|webview, payload| {
+            if webview.label() == presenter::OWNER
+                && payload.event() == tauri::webview::PageLoadEvent::Started
+            {
+                presenter::clear_on_owner_load(webview.app_handle());
+            }
+        })
         .setup(|app| {
             let make = |event: &'static str| -> SharedEngine {
                 Arc::new(Mutex::new(Engine::new(Arc::new(TauriSink {
@@ -315,6 +324,11 @@ pub fn run() {
             byok_key_save,
             byok_key_read,
             byok_key_delete,
+            presenter::presenter_open,
+            presenter::presenter_update,
+            presenter::presenter_close,
+            presenter::presenter_snapshot,
+            presenter::presenter_subscribe,
         ])
         .build(tauri::generate_context!());
     let app = match app {
@@ -325,13 +339,32 @@ pub fn run() {
         }
     };
     app.run(|handle, event| {
-        if let tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit = event {
+        let owner_closed = match &event {
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::Destroyed,
+                ..
+            } => {
+                presenter::on_window_destroyed(handle, label);
+                label == presenter::OWNER
+            }
+            _ => false,
+        };
+        if owner_closed
+            || matches!(
+                event,
+                tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
+            )
+        {
             // Never leave a microphone or system-audio capture open after the window goes away.
             if let Some(engines) = handle.try_state::<Engines>() {
                 for engine in [engines.mic.clone(), engines.system.clone()] {
                     tauri::async_runtime::block_on(async move { engine.lock().await.stop(None) });
                 }
             }
+        }
+        if owner_closed {
+            handle.exit(0);
         }
     });
 }
